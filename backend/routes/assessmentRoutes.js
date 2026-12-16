@@ -1,5 +1,5 @@
 const express = require('express');
-const { getAssessments, saveAssessment, getMentalAssessments, saveMentalAssessment, saveDailyCheckIn, getDailyCheckIns } = require('../controllers/assessmentController');
+const { getAssessments, saveAssessment, getMentalAssessments, saveMentalAssessment, saveDailyCheckIn, getDailyCheckIns, updateNote } = require('../controllers/assessmentController');
 const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -20,5 +20,7 @@ router.route('/checkins')
 
 router.route('/checkins/history')
     .get(getDailyCheckIns);
+
+router.patch('/checkins/:id/note', updateNote);
 
 module.exports = router;

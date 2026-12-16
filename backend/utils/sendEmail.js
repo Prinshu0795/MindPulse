@@ -15,7 +15,7 @@ const sendEmail = async (options) => {
         html: options.html
     };
 
-    const info = await sgMail.send(msg);
+    await sgMail.send(msg);
 
     console.log('Message sent successfully via SendGrid');
 };

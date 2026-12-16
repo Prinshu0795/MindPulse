@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, User, ClipboardList, Brain, CalendarCheck, MessageSquare, Edit2, Trash2 } from 'lucide-react';
 import ConfirmDialog from './components/ConfirmDialog';
@@ -21,9 +21,7 @@ const AdminUserDetail = ({ setTitle }) => {
 
     useEffect(() => { setTitle('User Detail'); }, [setTitle]);
 
-    useEffect(() => { fetchUser(); }, [id]);
-
-    const fetchUser = async () => {
+    const fetchUser = useCallback(async () => {
         try {
             setLoading(true);
             const result = await apiCall(`/users/${id}`);
@@ -33,7 +31,10 @@ const AdminUserDetail = ({ setTitle }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [apiCall, id, addToast]);
+
+    useEffect(() => { fetchUser(); }, [fetchUser]);
+
 
     const handleEditUser = async (formData) => {
         try {

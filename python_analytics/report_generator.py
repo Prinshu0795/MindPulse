@@ -1,4 +1,5 @@
 import io
+from html import escape
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -58,19 +59,28 @@ def generate_pdf_report(user_id: str, results: dict) -> io.BytesIO:
     
     # Sleep & Energy
     if results.get("sleep_energy"):
-        story.append(Paragraph("Sleep & Energy Analysis", heading_style))
+        story.append(Paragraph("Sleep & Energy (up to 7 recent check-ins)", heading_style))
         se = results["sleep_energy"]
         story.append(Paragraph(f"Average Sleep Quality: {se.get('average_sleep')}/10", normal_style))
         story.append(Paragraph(f"Average Energy Level: {se.get('average_energy')}/10", normal_style))
         story.append(Spacer(1, 24))
         
+    metrics = results.get("comparison", {}).get("metrics", {})
+    if metrics:
+        story.append(Paragraph("Last 7 check-ins compared with the previous 7", heading_style))
+        for field, label in [("stressLevel", "Stress"), ("anxietyLevel", "Anxiety"),
+                             ("sleepQuality", "Sleep quality"), ("energyLevel", "Energy")]:
+            pair = metrics[field]
+            story.append(Paragraph(f"{label}: {pair['previous']:.1f} to {pair['recent']:.1f} out of 10", normal_style))
+        story.append(Spacer(1, 12))
+
     # Insights
     story.append(Paragraph("Personalized Insights", heading_style))
     story.append(Spacer(1, 12))
     
     if results.get("insights"):
         for insight in results["insights"]:
-            story.append(Paragraph(f"• {insight}", normal_style))
+            story.append(Paragraph(f"• {escape(insight)}", normal_style))
             story.append(Spacer(1, 6))
     else:
         story.append(Paragraph("No insights generated.", normal_style))

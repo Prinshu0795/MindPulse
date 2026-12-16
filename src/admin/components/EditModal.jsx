@@ -1,20 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
-const EditModal = ({ isOpen, title, fields, initialData, onSave, onClose, saving = false }) => {
-    const [formData, setFormData] = useState({});
+const EditModal = ({ isOpen, ...props }) =>
+    isOpen ? <EditForm key={props.initialData?._id} {...props} /> : null;
 
-    useEffect(() => {
-        if (isOpen && initialData) {
-            const data = {};
-            fields.forEach(f => {
-                data[f.key] = initialData[f.key] ?? '';
-            });
-            setFormData(data);
-        }
-    }, [isOpen, initialData, fields]);
-
-    if (!isOpen) return null;
+const EditForm = ({ title, fields, initialData, onSave, onClose, saving = false }) => {
+    const [formData, setFormData] = useState(() => Object.fromEntries(
+        fields.map(({ key }) => [key, initialData?.[key] ?? ''])
+    ));
 
     const handleChange = (key, value) => {
         setFormData(prev => ({ ...prev, [key]: value }));

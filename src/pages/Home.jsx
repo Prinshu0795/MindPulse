@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import SEO from '../components/SEO';
@@ -10,7 +10,6 @@ import homeHeroImage from '../assets/MindpulseHomePage.jpg';
 const Home = () => {
     const { user, setIsAuthModalOpen } = useAuth();
     const { t } = useTranslation();
-    const navigate = useNavigate();
 
     // Interactive sample states for homepage preview
     const [activeFaq, setActiveFaq] = useState(null);

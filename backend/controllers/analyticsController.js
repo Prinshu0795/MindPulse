@@ -3,6 +3,18 @@ const DailyCheckIn = require('../models/DailyCheckIn');
 const Assessment = require('../models/Assessment');
 const axios = require('axios');
 
+// Only forward fields the analysis uses. Keep notes, answers and Mongo IDs out of the service.
+function analyticsPayload(legacy, mental, checkins) {
+    return {
+        userId: 'report',
+        legacyAssessments: legacy.map(({ trigger }) => ({ trigger })),
+        mentalAssessments: mental.map(({ type, severity, score, subScores, completedAt }) =>
+            ({ type, severity, score, subScores, completedAt })),
+        checkins: checkins.map(({ createdAt, stressLevel, anxietyLevel, sleepQuality, energyLevel, stressTriggers }) =>
+            ({ createdAt, stressLevel, anxietyLevel, sleepQuality, energyLevel, stressTriggers }))
+    };
+}
+
 // @desc    Get complete analytics overview (trends, triggers, etc)
 // @route   GET /api/analytics/overview
 // @access  Private
@@ -75,12 +87,7 @@ exports.getDetailedAnalytics = async (req, res) => {
         const legacyAssessments = await Assessment.find({ user: userId }).sort({ fullDate: 1 }).lean();
 
         // Prepare payload for Python service
-        const payload = {
-            userId: userId.toString(),
-            legacyAssessments: legacyAssessments,
-            mentalAssessments: mentalAssessments,
-            checkins: checkins
-        };
+        const payload = analyticsPayload(legacyAssessments, mentalAssessments, checkins);
 
         // Call Python Service (assuming it runs on port 8000)
         // In production, this URL should be an environment variable (e.g., process.env.PYTHON_SERVICE_URL)
@@ -110,7 +117,7 @@ exports.getDetailedAnalytics = async (req, res) => {
                     mentalAssessments,
                     legacyAssessments,
                     pythonData: null,
-                    pythonError: pythonErr.message
+                    pythonError: 'Analytics unavailable'
                 }
             });
         }
@@ -130,12 +137,7 @@ exports.downloadAnalyticsReport = async (req, res) => {
         const mentalAssessments = await MentalAssessment.find({ user: userId }).sort({ completedAt: 1 }).lean();
         const legacyAssessments = await Assessment.find({ user: userId }).sort({ fullDate: 1 }).lean();
 
-        const payload = {
-            userId: userId.toString(),
-            legacyAssessments: legacyAssessments,
-            mentalAssessments: mentalAssessments,
-            checkins: checkins
-        };
+        const payload = analyticsPayload(legacyAssessments, mentalAssessments, checkins);
 
         const pythonServiceUrl = process.env.PYTHON_SERVICE_URL || 'http://localhost:8000';
         

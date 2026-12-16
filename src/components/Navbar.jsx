@@ -78,12 +78,6 @@ const Navbar = () => {
         };
     }, []);
 
-    // Close menus on route change
-    useEffect(() => {
-        setActiveDropdown(null);
-        setIsMobileMenuOpen(false);
-    }, [location.pathname]);
-
     // Prevent body scroll when mobile menu is open
     useEffect(() => {
         if (isMobileMenuOpen) {

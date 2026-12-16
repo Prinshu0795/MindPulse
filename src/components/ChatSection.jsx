@@ -1,31 +1,26 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Send, Globe, Loader2, Mic, MicOff, Volume2, VolumeX, Sparkles, MessageSquare } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Groq from "groq-sdk";
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
-
-const API_KEY = import.meta.env.VITE_GROQ_API_KEY;
-const groq = new Groq({ apiKey: API_KEY, dangerouslyAllowBrowser: true });
 
 const ChatSection = () => {
     const { t, i18n } = useTranslation();
     const { user } = useAuth();
     const messagesEndRef = useRef(null);
     
-    // Derived language name for prompt
-    const languageName = i18n.language === 'hi' ? 'Hindi' : 'English';
-
     const [messages, setMessages] = useState([
         { text: t('chat.initialMsg', { name: user ? ' ' + user.name : '' }), isAI: true }
     ]);
-    const [analyticsContext, setAnalyticsContext] = useState(null);
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
     const API_URL = `${BASE_URL.replace(/\/$/, '')}/api`;
     const [input, setInput] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [isListening, setIsListening] = useState(false);
-    const [isVoiceMode, setIsVoiceMode] = useState(true);
+    const [isVoiceMode, setIsVoiceMode] = useState(false);
+    const [error, setError] = useState('');
+    const active = useRef(null);
+    const voiceEnabled = useRef(false);
+    const hi = i18n.language.startsWith('hi');
     const [recognition, setRecognition] = useState(null);
 
     // Wysa-style quick reflection prompts
@@ -46,7 +41,7 @@ const ChatSection = () => {
     };
 
     useEffect(() => {
-        scrollToBottom();
+        if (messages.length > 1) scrollToBottom();
     }, [messages, isLoading]);
 
     // Initial message language effect
@@ -65,26 +60,6 @@ const ChatSection = () => {
     }, [user, t, i18n.language]);
 
     useEffect(() => {
-        const fetchContext = async () => {
-            if (!user) return;
-            try {
-                const token = localStorage.getItem('mindpulse_token');
-                if (!token) return;
-                const response = await fetch(`${API_URL}/analytics/overview`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const data = await response.json();
-                if (data.success) {
-                    setAnalyticsContext(data.data);
-                }
-            } catch (e) {
-                console.error("Error fetching context:", e);
-            }
-        };
-        fetchContext();
-    }, [user, API_URL]);
-
-    useEffect(() => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRecognition) {
             const recog = new SpeechRecognition();
@@ -93,22 +68,20 @@ const ChatSection = () => {
 
             recog.onresult = (event) => {
                 const transcript = event.results[0][0].transcript;
-                setInput(transcript);
+                setInput(transcript.slice(0, 2000));
                 setIsListening(false);
-                setTimeout(() => {
-                    document.getElementById('send-trigger')?.click();
-                }, 100);
             };
 
             recog.onend = () => setIsListening(false);
             recog.onerror = () => setIsListening(false);
 
             setRecognition(recog);
+            return () => recog.abort();
         }
     }, []);
 
     const speakResponse = useCallback((text) => {
-        if (!isVoiceMode) return;
+        if (!voiceEnabled.current) return;
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
@@ -118,48 +91,59 @@ const ChatSection = () => {
             utterance.pitch = 1;
             window.speechSynthesis.speak(utterance);
         }
-    }, [i18n.language, isVoiceMode]);
+    }, [i18n.language]);
+
+    useEffect(() => () => {
+        active.current?.abort();
+        window.speechSynthesis?.cancel();
+    }, []);
 
     const handleSend = async (customInput = null) => {
-        const textToSend = customInput || input;
-        if (!textToSend.trim() || isLoading) return;
-
-        const userMessage = { text: textToSend, isAI: false };
-        setMessages(prev => [...prev, userMessage]);
-        setInput("");
+        const text = (customInput || input).trim();
+        if (!text || active.current) return;
+        const controller = new AbortController();
+        active.current = controller;
+        const history = messages.slice(1).slice(-6).map(message => message.text);
+        setError('');
+        setMessages(prev => [...prev, { text, isAI: false }]);
+        setInput('');
         setIsLoading(true);
-
         try {
-            let contextStr = "";
-            if (analyticsContext) {
-                const { checkins, topTriggers } = analyticsContext;
-                if (checkins && checkins.length > 0) {
-                    const latest = checkins[checkins.length - 1];
-                    const triggersStr = topTriggers && topTriggers.length > 0 ? topTriggers.slice(0, 3).map(t => t.name).join(', ') : 'None recorded';
-                    contextStr = `\nUser's recent check-in: Stress Level ${latest.stressLevel}/10, Anxiety Level ${latest.anxietyLevel}/10, Mood: ${latest.mood}, Sleep Quality: ${latest.sleepQuality}/10. Top stress triggers: ${triggersStr}.`;
-                }
-            }
-
-            const completion = await groq.chat.completions.create({
-                messages: [
-                    {
-                        role: "system",
-                        content: `You are a compassionate mental health support assistant named MindPulse AI. The current user's name is ${user ? user.name : 'Friend'}. The current selected language for communication is ${languageName}. Keep your responses concise, soothing, empathetic, and grounded like a warm mental wellness companion inspired by Wysa. If you know the user's name, use it naturally in conversation to make them feel heard. Always respond in ${languageName}. Do not make clinical diagnoses. Use the following user context to subtly inform your responses if helpful: ${contextStr}`,
-                    },
-                    { role: "user", content: textToSend },
-                ],
-                model: "openai/gpt-oss-120b",
+            const response = await fetch(API_URL + '/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('mindpulse_token') },
+                body: JSON.stringify({ messages: [...history, text], language: hi ? 'hi' : 'en' }),
+                signal: controller.signal
             });
-
-            const responseText = completion.choices[0]?.message?.content || "I am here with you. Take a gentle breath.";
-            setMessages(prev => [...prev, { text: responseText, isAI: true }]);
-            speakResponse(responseText);
-        } catch (error) {
-            console.error("Groq Error:", error);
-            setMessages(prev => [...prev, { text: `I had trouble connecting: ${error.message || 'Please check your connection'}. I'm still here for you.`, isAI: true }]);
+            if (!response.ok) throw new Error(String(response.status));
+            const { reply } = await response.json();
+            if (!reply || controller.signal.aborted) return;
+            setMessages(prev => [...prev, { text: reply, isAI: true }]);
+            speakResponse(reply);
+        } catch (err) {
+            if (controller.signal.aborted) return;
+            setMessages(prev => prev.slice(0, -1));
+            setInput(text);
+            setError(err.message === '429'
+                ? (hi ? 'एक मिनट बाद फिर कोशिश करें।' : 'Please wait a minute before trying again.')
+                : (hi ? 'चैट उपलब्ध नहीं है। फिर कोशिश करें।' : 'Chat is unavailable. Your draft is ready to retry.'));
         } finally {
-            setIsLoading(false);
+            if (active.current === controller) {
+                active.current = null;
+                setIsLoading(false);
+            }
         }
+    };
+
+    const clearChat = () => {
+        active.current?.abort();
+        active.current = null;
+        recognition?.abort();
+        window.speechSynthesis?.cancel();
+        setMessages(prev => prev.slice(0, 1));
+        setInput('');
+        setError('');
+        setIsLoading(false);
     };
 
     const toggleListening = () => {
@@ -196,13 +180,18 @@ const ChatSection = () => {
                                         <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tracking-wide uppercase">{t('chat.liveAi')}</span>
                                     </div>
                                 </div>
-                                <p className="text-xs text-text-secondary">Empathetic listening • 24/7 private companion</p>
+                                <p className="text-xs text-text-secondary">{hi ? "आपके संदेश और पिछली 3 बातचीत Groq को भेजी जाती हैं।" : "Groq receives your message and up to 3 prior exchanges. Check-ins stay separate."}</p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-2">
+                            <button className="text-xs font-semibold underline" onClick={clearChat}>{hi ? "चैट मिटाएँ" : "Clear chat"}</button>
                             <button
-                                onClick={() => setIsVoiceMode(!isVoiceMode)}
+                                onClick={() => {
+                                    voiceEnabled.current = !isVoiceMode;
+                                    if (isVoiceMode) window.speechSynthesis?.cancel();
+                                    setIsVoiceMode(!isVoiceMode);
+                                }}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all text-xs font-semibold border ${
                                     isVoiceMode
                                         ? 'bg-accent/10 border-accent/30 text-accent'
@@ -276,13 +265,13 @@ const ChatSection = () => {
                         ))}
                     </div>
 
-                    {/* Composer */}
+                    {error && <p role="alert" className="px-4 py-2 text-sm">{error}</p>}
                     <div className="p-3 sm:p-4 bg-surface border-t border-border flex items-center gap-2 sm:gap-3">
                         <input
-                            type="text"
+                            type="text" maxLength={2000}
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                             placeholder={isListening ? t('chat.listening') : t('chat.typeOrSpeak')}
                             disabled={isLoading}
                             className="flex-1 min-w-0 bg-bg border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:opacity-50 text-text-primary text-sm sm:text-base min-h-[44px]"
@@ -300,7 +289,7 @@ const ChatSection = () => {
                             {isListening ? <MicOff size={19} /> : <Mic size={19} />}
                         </button>
                         <button
-                            id="send-trigger"
+                            aria-label={hi ? "भेजें" : "Send"}
                             onClick={() => handleSend()}
                             disabled={isLoading || !input.trim()}
                             className="bg-accent hover:bg-accent/90 text-white p-3 flex items-center justify-center rounded-xl transition-all disabled:opacity-40 min-w-[44px] min-h-[44px] shadow-sm active:scale-95"

@@ -1,39 +1,38 @@
-import React, { useState, useMemo } from 'react';
-import { Phone, MapPin, Award, IndianRupee, X, Search, Map, Building2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { ClipboardList, MapPin, Award, IndianRupee, X, Search, Map, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import SEO from '../components/SEO';
 import expertBgImage from '../assets/Expert.jpg';
 
 const Experts = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const hi = i18n.language.startsWith("hi");
     const [selectedExpert, setSelectedExpert] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCity, setSelectedCity] = useState("All India");
 
-    const cities = [t('experts.allIndia'), "Lucknow", "Delhi", "Mumbai", "Bangalore", "Pune", "Hyderabad", "Kolkata", "Chennai"];
+    const cities = ["All India", "Lucknow", "Delhi", "Mumbai", "Bangalore", "Pune", "Hyderabad", "Kolkata", "Chennai"];
 
     const allExperts = [
-        { id: 1, name: "Dr. Isha Sherma", role: "Senior Psychologist", location: "Lucknow", qualification: "Gold Medalist in Psychology", phone: "7054265144", charges: "800", bio: "Specializing in mental well-being and emotional resilience with years of clinical experience.", clinic: "Isha's Healing Center, Hazratganj", featured: true },
-        { id: 2, name: "Dr. Samir Parikh", role: "Psychiatrist (Mental Health)", location: "Delhi", qualification: "MBBS, MD, DPM", phone: "9811000000", charges: "1,500+", bio: "Renowned psychiatrist specializing in mental health and community outreach programs.", clinic: "Fortis Memorial Research Institute" },
-        { id: 3, name: "Dr. Ajit Dandekar", role: "Psychiatrist (Stress Mgmt)", location: "Mumbai", qualification: "MBBS, MD, DPM", phone: "9820000000", charges: "2,000+", bio: "Expert in clinical psychiatry and stress management for busy professionals.", clinic: "Dandekar's Psychiatric Clinic" },
-        { id: 4, name: "Sachin Bhatnagar", role: "Top Rated Career Counselor", location: "Mumbai", qualification: "Career Coach", phone: "9830000000", charges: "2,500+", bio: "Guiding students and professionals towards fulfilling careers with expert coaching.", clinic: "Career Hub International" },
-        { id: 5, name: "Dr. Ravi Prakash", role: "Psychiatrist (De-addiction)", location: "Bangalore", qualification: "MBBS, MD, DPM", phone: "9840000000", charges: "750 - 1,200", bio: "Dedicated specialist in de-addiction and rehabilitation therapies.", clinic: "Prakash De-addiction & Rehab" },
-        { id: 6, name: "Dr. M.B. Pethe", role: "Senior Psychiatrist", location: "Pune", qualification: "MBBS, MD", phone: "9850000000", charges: "1,000", bio: "Experienced senior psychiatrist focusing on comprehensive clinical care.", clinic: "Pethe Clinic & Counseling Center" },
-        { id: 7, name: "Amritansh Tiwari", role: "Career Counselor & Trainer", location: "Pune", qualification: "Career Expert", phone: "9860000000", charges: "1,000/hr", bio: "Empowering individuals through professional career guidance and training skills.", clinic: "Tiwari Career Academy" },
-        { id: 8, name: "Dr. S. Swetha Reddy", role: "Psychiatrist (Emotional Intelligence)", location: "Hyderabad", qualification: "MBBS, DNB", phone: "9870000000", charges: "1,500", bio: "Specialist in psychiatry with a focus on emotional intelligence and mental well-being.", clinic: "Reddy Mind Care Center" },
-        { id: 9, name: "Dr. Charanya", role: "Counseling Psychologist", location: "Chennai", qualification: "PhD (Psychology)", phone: "9880000000", charges: "2,000+", bio: "Licensed counselor providing empathetic support for emotional and social challenges.", clinic: "Charanya Psychology Lab" },
-        { id: 10, name: "Dr. Arnab Ghosh Hajra", role: "Psychiatrist (Clinical)", location: "Kolkata", qualification: "MBBS, MD", phone: "9890000000", charges: "1,500 - 2,000", bio: "Clinical psychiatrist dedicated to evidence-based mental health practices.", clinic: "Ghosh Clinical Mind Center" }
+        { id: 1, name: "Dr. Isha Sherma", role: "Senior Psychologist", location: "Lucknow", qualification: "Gold Medalist in Psychology", charges: "800", bio: "Specializing in mental well-being and emotional resilience with years of clinical experience.", clinic: "Isha's Healing Center, Hazratganj", featured: true },
+        { id: 2, name: "Dr. Samir Parikh", role: "Psychiatrist (Mental Health)", location: "Delhi", qualification: "MBBS, MD, DPM", charges: "1,500+", bio: "Renowned psychiatrist specializing in mental health and community outreach programs.", clinic: "Fortis Memorial Research Institute" },
+        { id: 3, name: "Dr. Ajit Dandekar", role: "Psychiatrist (Stress Mgmt)", location: "Mumbai", qualification: "MBBS, MD, DPM", charges: "2,000+", bio: "Expert in clinical psychiatry and stress management for busy professionals.", clinic: "Dandekar's Psychiatric Clinic" },
+        { id: 4, name: "Sachin Bhatnagar", role: "Top Rated Career Counselor", location: "Mumbai", qualification: "Career Coach", charges: "2,500+", bio: "Guiding students and professionals towards fulfilling careers with expert coaching.", clinic: "Career Hub International" },
+        { id: 5, name: "Dr. Ravi Prakash", role: "Psychiatrist (De-addiction)", location: "Bangalore", qualification: "MBBS, MD, DPM", charges: "750 - 1,200", bio: "Dedicated specialist in de-addiction and rehabilitation therapies.", clinic: "Prakash De-addiction & Rehab" },
+        { id: 6, name: "Dr. M.B. Pethe", role: "Senior Psychiatrist", location: "Pune", qualification: "MBBS, MD", charges: "1,000", bio: "Experienced senior psychiatrist focusing on comprehensive clinical care.", clinic: "Pethe Clinic & Counseling Center" },
+        { id: 7, name: "Amritansh Tiwari", role: "Career Counselor & Trainer", location: "Pune", qualification: "Career Expert", charges: "1,000/hr", bio: "Empowering individuals through professional career guidance and training skills.", clinic: "Tiwari Career Academy" },
+        { id: 8, name: "Dr. S. Swetha Reddy", role: "Psychiatrist (Emotional Intelligence)", location: "Hyderabad", qualification: "MBBS, DNB", charges: "1,500", bio: "Specialist in psychiatry with a focus on emotional intelligence and mental well-being.", clinic: "Reddy Mind Care Center" },
+        { id: 9, name: "Dr. Charanya", role: "Counseling Psychologist", location: "Chennai", qualification: "PhD (Psychology)", charges: "2,000+", bio: "Licensed counselor providing empathetic support for emotional and social challenges.", clinic: "Charanya Psychology Lab" },
+        { id: 10, name: "Dr. Arnab Ghosh Hajra", role: "Psychiatrist (Clinical)", location: "Kolkata", qualification: "MBBS, MD", charges: "1,500 - 2,000", bio: "Clinical psychiatrist dedicated to evidence-based mental health practices.", clinic: "Ghosh Clinical Mind Center" }
     ];
 
-    const filteredExperts = useMemo(() => {
-        return allExperts.filter(expert => {
+    const filteredExperts = allExperts.filter(expert => {
             const matchesSearch = expert.name.toLowerCase().includes(searchQuery.toLowerCase()) || expert.role.toLowerCase().includes(searchQuery.toLowerCase());
-            const isAllIndia = selectedCity === t('experts.allIndia') || selectedCity === 'All India';
+            const isAllIndia = selectedCity === 'All India';
             const matchesCity = isAllIndia || expert.location === selectedCity;
             return matchesSearch && matchesCity;
-        });
-    }, [searchQuery, selectedCity]);
+    });
 
     return (
         <div className="min-h-screen bg-bg text-text-primary pt-24 pb-20 relative">
@@ -59,6 +58,10 @@ const Experts = () => {
                     {t('experts.subtitle')}
                 </p>
 
+                <a className="inline-flex items-center gap-2 mb-6 underline font-semibold" target="_blank" rel="noopener noreferrer" href="https://nmr.nmc.org.in/search-doctor">
+                    {hi ? 'डॉक्टर का पंजीकरण जाँचें · राष्ट्रीय आयुर्विज्ञान आयोग' : 'Check a doctor’s registration · National Medical Commission'}
+                    <ExternalLink size={16} />
+                </a>
                 <div className="max-w-4xl mx-auto flex flex-col md:flex-row gap-4 bg-surface p-4 rounded-xl border border-border">
                     <div className="flex-1 relative">
                         <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary" />
@@ -77,7 +80,7 @@ const Experts = () => {
                             onChange={(e) => setSelectedCity(e.target.value)}
                             className="w-full pl-12 pr-4 py-3 rounded-lg bg-bg border border-border focus:outline-none focus:border-accent text-text-primary appearance-none cursor-pointer font-medium transition-colors"
                         >
-                            {cities.map(city => <option key={city} value={city}>{city}</option>)}
+                            {cities.map(city => <option key={city} value={city}>{city === 'All India' ? t('experts.allIndia') : city}</option>)}
                         </select>
                     </div>
                 </div>
@@ -106,7 +109,7 @@ const Experts = () => {
                             <div className="text-center mb-6 flex-grow">
                                 <div className="flex items-center justify-center gap-2 mb-1">
                                     <h3 className="text-lg font-bold text-text-primary leading-tight">{expert.name}</h3>
-                                    {expert.featured && <span className="text-[10px] bg-accent/10 text-accent px-2 py-0.5 rounded-full font-bold uppercase tracking-wider border border-accent/20">{t('experts.featured')}</span>}
+                                    <span className="text-[10px] bg-accent/10 text-accent px-2 py-0.5 rounded-full font-bold uppercase tracking-wider border border-accent/20">{t('experts.featured')}</span>
                                 </div>
                                 <p className="text-accent text-sm font-medium mb-4">{expert.role}</p>
 
@@ -131,7 +134,7 @@ const Experts = () => {
                                     onClick={() => setSelectedExpert(expert)}
                                     className="w-full flex items-center justify-center gap-2 bg-bg border border-border text-text-primary py-3 rounded-lg font-bold text-sm hover:bg-surface hover:border-accent/50 transition-colors"
                                 >
-                                    <Phone size={16} />
+                                    <ClipboardList size={16} />
                                     {t('experts.bookCall')}
                                 </button>
                             </div>
@@ -148,7 +151,7 @@ const Experts = () => {
 
             <AnimatePresence>
                 {selectedExpert && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -160,7 +163,7 @@ const Experts = () => {
                             initial={{ scale: 0.95, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
-                            className="relative bg-surface rounded-xl p-8 max-w-md w-full border border-border overflow-hidden"
+                            className="relative bg-surface rounded-xl p-8 max-w-md w-full border border-border overflow-y-auto max-h-[90vh]"
                         >
                             <button
                                 onClick={() => setSelectedExpert(null)}
@@ -177,42 +180,24 @@ const Experts = () => {
                                 <p className="text-accent font-medium text-sm">{selectedExpert.role}</p>
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="p-4 bg-bg rounded-xl border border-border space-y-4">
-                                    <div className="flex items-start gap-4">
-                                        <div className="p-2 bg-surface border border-border rounded-lg text-accent">
-                                            <Building2 size={20} />
-                                        </div>
-                                        <div>
-                                            <span className="text-[10px] uppercase font-bold text-text-secondary tracking-widest block mb-1">{t('experts.clinicDetails')}</span>
-                                            <p className="text-sm font-medium text-text-primary">{selectedExpert.clinic || t('experts.privateClinic')}</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-start gap-4 border-t border-border pt-4">
-                                        <div className="p-2 bg-surface border border-border rounded-lg text-emerald-500">
-                                            <Phone size={20} />
-                                        </div>
-                                        <div>
-                                            <span className="text-[10px] uppercase font-bold text-text-secondary tracking-widest block mb-1">{t('experts.contactNum')}</span>
-                                            <p className="text-lg font-bold text-text-primary">{selectedExpert.phone}</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="text-center">
-                                    <p className="text-xs text-text-secondary font-medium leading-relaxed mb-6">
-                                        {t('experts.mention')} <span className="text-accent font-bold">{t('experts.mentionMindPulse')}</span> {t('experts.mentionSuffix')}
-                                    </p>
-
-                                    <a
-                                        href={`tel:${selectedExpert.phone}`}
-                                        className="w-full bg-accent text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-accent/90 transition-colors"
-                                    >
-                                        <Phone size={20} />
-                                        {t('experts.callToBook')}
-                                    </a>
-                                </div>
-                            </div>
+                            <fieldset className="space-y-3 text-sm">
+                                <legend className="font-bold">{hi ? 'पहली मुलाकात से पहले' : 'Before a first appointment'}</legend>
+                                {(hi ? [
+                                    'क्लिनिक से सीधे योग्यता, समय और फ़ीस की पुष्टि करें।',
+                                    'पूछें कि बातचीत का रिकॉर्ड कौन देख सकता है।',
+                                    'वह मुख्य बात लिखें जिसके बारे में आप चर्चा करना चाहते हैं।',
+                                    'तय करें कि आप अपनी डायरी या रिपोर्ट का कौन सा हिस्सा साझा करना चाहते हैं।'
+                                ] : [
+                                    'Confirm qualifications, availability and fees directly with the clinic.',
+                                    'Ask who can access the session records.',
+                                    'Write down one thing you want to discuss.',
+                                    'Decide which notes or report sections you feel comfortable sharing.'
+                                ]).map(item => <label key={item} className="flex gap-3 items-start cursor-pointer">
+                                    <input type="checkbox" className="mt-1 accent-teal-700" />
+                                    <span>{item}</span>
+                                </label>)}
+                            </fieldset>
+                            <p className="text-xs text-text-secondary mt-5">{hi ? 'यह उदाहरण है। सूची बंद करने पर चयन हट जाएँगे।' : 'Example profile. Your checklist resets when you close it.'}</p>
                         </motion.div>
                     </div>
                 )}

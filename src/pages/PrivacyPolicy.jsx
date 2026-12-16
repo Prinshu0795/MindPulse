@@ -12,11 +12,11 @@ const PrivacyPolicy = () => {
                 </h1>
                 
                 <div className="space-y-6 text-text-secondary leading-relaxed">
-                    <p>Last updated: {new Date().toLocaleDateString()}</p>
+                    <p>How MindPulse handles your information</p>
                     
                     <section>
                         <h2 className="text-xl font-semibold text-text-primary mb-3">1. Information We Collect</h2>
-                        <p>We collect information you provide directly to us when using MindPulse. This includes account information, mood check-ins, assessment results, and any other data you choose to share.</p>
+                        <p>We collect information you provide directly to us when using MindPulse. This includes account information, mood check-ins, assessment results, and the activities and feedback you choose to save. You can delete saved activity entries from your dashboard.</p>
                     </section>
                     
                     <section>
@@ -25,8 +25,8 @@ const PrivacyPolicy = () => {
                     </section>
                     
                     <section>
-                        <h2 className="text-xl font-semibold text-text-primary mb-3">3. Data Security</h2>
-                        <p>We prioritize the security of your personal information and employ industry-standard encryption and security measures to protect your data from unauthorized access.</p>
+                        <h2 className="text-xl font-semibold text-text-primary mb-3">3. Chat and voice</h2>
+                        <p>When you send a chat message, MindPulse sends it and up to three prior exchanges to Groq for a response. The app keeps chat history in the open page only. Clearing the conversation does not erase data already processed by Groq. Voice features may use your browser’s speech services.</p>
                     </section>
                     
                     <section>

@@ -54,6 +54,8 @@ app.use(cors({
 // Health check and Mount routers
 app.get('/', (req, res) => res.send('MindPulse API is running...'));
 app.use('/api/auth', auth);
+app.use('/api/practices', require('./routes/practices'));
+app.use('/api/chat', require('./routes/chat'));
 app.use('/api/user', user);
 app.use('/api/assessments', assessments);
 app.use('/api/analytics', analytics);

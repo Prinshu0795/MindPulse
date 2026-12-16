@@ -1,3 +1,4 @@
+const Practice = require('../models/Practice');
 const User = require('../models/User');
 const Assessment = require('../models/Assessment');
 const MentalAssessment = require('../models/MentalAssessment');
@@ -280,6 +281,7 @@ exports.deleteUser = async (req, res) => {
             Assessment.deleteMany({ user: user._id }),
             MentalAssessment.deleteMany({ user: user._id }),
             DailyCheckIn.deleteMany({ user: user._id }),
+            Practice.deleteMany({ user: user._id }),
             User.findByIdAndDelete(user._id)
         ]);
 

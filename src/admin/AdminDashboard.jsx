@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Users, ClipboardList, Brain, CalendarCheck, MessageSquare,
@@ -17,14 +17,10 @@ const AdminDashboard = ({ setTitle }) => {
     const { apiCall } = useAdminApi();
     const navigate = useNavigate();
 
-    useEffect(() => {
-        setTitle('Dashboard');
-        fetchStats();
-    }, [setTitle]);
-
-    const fetchStats = async () => {
+    const fetchStats = useCallback(async () => {
         try {
             setLoading(true);
+            setError(null);
             const data = await apiCall('/dashboard/stats');
             setStats(data.data);
         } catch (err) {
@@ -32,7 +28,13 @@ const AdminDashboard = ({ setTitle }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [apiCall]);
+
+    useEffect(() => {
+        setTitle('Dashboard');
+        fetchStats();
+    }, [setTitle, fetchStats]);
+
 
     if (loading) {
         return (
@@ -65,11 +67,6 @@ const AdminDashboard = ({ setTitle }) => {
     const registrationData = stats?.charts?.userRegistrationTrend?.map(d => ({
         date: d._id.slice(5), // MM-DD
         users: d.count
-    })) || [];
-
-    const moodData = stats?.charts?.moodDistribution?.map(d => ({
-        name: d._id,
-        value: d.count
     })) || [];
 
     const assessmentTypeData = stats?.charts?.assessmentTypeDistribution?.map(d => ({

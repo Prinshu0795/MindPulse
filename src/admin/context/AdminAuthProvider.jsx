@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
-const AdminAuthContext = createContext();
+import { AdminAuthContext } from './AdminAuthContext';
 
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 const API_URL = `${BASE_URL}/api`;
@@ -85,7 +85,7 @@ export const AdminAuthProvider = ({ children }) => {
             localStorage.setItem('mindpulse_admin_token', authData.token);
             setAdmin(authData.user);
             return { success: true };
-        } catch (err) {
+        } catch {
             const msg = 'Could not connect to the server. Ensure the backend is running.';
             setError(msg);
             return { success: false, message: msg };
@@ -115,5 +115,3 @@ export const AdminAuthProvider = ({ children }) => {
         </AdminAuthContext.Provider>
     );
 };
-
-export const useAdminAuth = () => useContext(AdminAuthContext);

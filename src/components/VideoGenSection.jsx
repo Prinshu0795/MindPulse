@@ -115,7 +115,6 @@ const VideoGenSection = () => {
             });
 
             if (!uploadStatus.ok) {
-                const errBody = await uploadStatus.text();
                 throw new Error(`Upload Failed`);
             }
 
@@ -285,6 +284,8 @@ const VideoGenSection = () => {
                     {!videoUrl ? (
                         <button
                             disabled={true}
+                            aria-busy={isGenerating}
+                            onClick={generateVideo}
                             className="w-full bg-bg border border-border text-text-secondary py-4 rounded-xl font-medium text-lg flex items-center justify-center gap-2 cursor-not-allowed"
                         >
                             <Video size={20} />

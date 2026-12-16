@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { 
     Activity, CheckCircle2, ChevronRight, ArrowLeft, 
     Sparkles, ShieldCheck, Calendar, MessageSquare, BarChart3, LogIn 
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import SEO from '../components/SEO';
@@ -35,7 +35,6 @@ const triggersList = [
 const DailyCheckInPage = () => {
     const { t } = useTranslation();
     const { user, setIsAuthModalOpen } = useAuth();
-    const navigate = useNavigate();
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
     const API_URL = `${BASE_URL.replace(/\/$/, '')}/api`;
 
@@ -332,7 +331,7 @@ const DailyCheckInPage = () => {
                                         <h4 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">
                                             {t('checkin.notesQ')}
                                         </h4>
-                                        <textarea
+                                        <textarea maxLength={4000}
                                             className="w-full bg-bg border border-border rounded-2xl p-4 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 resize-none font-medium leading-relaxed"
                                             rows="4"
                                             placeholder={t('checkin.notesPlaceholder')}
@@ -378,10 +377,10 @@ const DailyCheckInPage = () => {
 
                                     <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                                         <Link
-                                            to="/dashboard"
+                                            to="/dashboard#small-steps"
                                             className="w-full sm:w-auto px-6 py-3.5 bg-accent text-white rounded-2xl font-bold hover:bg-accent/90 transition-all shadow-md shadow-accent/20 text-sm"
                                         >
-                                            View Analytics Dashboard
+                                            {t('dashboard.tryStep')}
                                         </Link>
                                         <Link
                                             to="/chat"

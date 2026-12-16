@@ -45,7 +45,7 @@ const ResetPassword = () => {
             } else {
                 setError(data.message || 'Invalid or expired token.');
             }
-        } catch (err) {
+        } catch {
             setError('Could not connect to the server. Please check your connection.');
         } finally {
             setLoading(false);

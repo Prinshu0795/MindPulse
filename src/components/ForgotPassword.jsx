@@ -29,7 +29,7 @@ const ForgotPassword = () => {
             } else {
                 setError(data.message || 'Something went wrong. Please try again.');
             }
-        } catch (err) {
+        } catch {
             setError('Could not connect to the server. Please check your connection.');
         } finally {
             setLoading(false);

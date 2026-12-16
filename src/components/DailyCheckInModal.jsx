@@ -27,7 +27,7 @@ const triggersList = [
     'Other'
 ];
 
-const DailyCheckInModal = ({ onClose, onComplete }) => {
+const DailyCheckInModal = ({ onClose, onComplete, onPractice }) => {
     const { t } = useTranslation();
     const { user } = useAuth();
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -284,7 +284,7 @@ const DailyCheckInModal = ({ onClose, onComplete }) => {
                                 <h4 className="text-sm font-bold text-text-primary mb-1.5">
                                     {t('checkin.notesQ')}
                                 </h4>
-                                <textarea
+                                <textarea maxLength={4000}
                                     className="w-full bg-bg border border-border rounded-xl p-3.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 resize-none font-medium leading-relaxed"
                                     rows="3"
                                     placeholder={t('checkin.notesPlaceholder')}
@@ -325,6 +325,7 @@ const DailyCheckInModal = ({ onClose, onComplete }) => {
                             <p className="text-text-secondary text-sm mb-6 max-w-xs mx-auto">
                                 {t('checkin.updated')}
                             </p>
+                            {onPractice && <button className="mb-4 underline" onClick={onPractice}>{t('dashboard.tryStep')}</button>}
                             <button
                                 onClick={onClose}
                                 className="w-full py-3.5 bg-accent text-white rounded-2xl font-bold transition-all hover:bg-accent/90 shadow-md shadow-accent/20"

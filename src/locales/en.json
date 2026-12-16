@@ -115,8 +115,9 @@
     "hasAccount": "Already have an account? Log In"
   },
   "dashboard": {
-    "title": "Mental Wellness Analytics",
-    "subtitle": "Track your inner balance and daily progress.",
+    "tryStep": "Try a small step",
+    "title": "My dashboard",
+    "subtitle": "Check in, try an activity, or revisit your notes.",
     "dailyCheckin": "Daily Check-in",
     "noDataTitle": "No wellness data yet.",
     "noDataDesc": "Complete your first check-in or assessment to start building your wellness history.",
@@ -129,7 +130,7 @@
     "sleepEnergyTitle": "Sleep & Energy Overview",
     "avgSleep": "Average Sleep",
     "avgEnergy": "Average Energy",
-    "sleepDesc": "Consistent sleep and energy tracking helps identify patterns in your daily mental wellbeing.",
+    "sleepDesc": "Averages use up to 7 of your most recent check-ins.",
     "noSleepData": "No sleep or energy data recorded yet.",
     "historyTitle": "Assessment History",
     "noHistory": "No assessments completed yet.",
@@ -233,20 +234,13 @@
   "experts": {
     "title1": "Find Support That",
     "title2": "Fits You",
-    "subtitle": "Call directly to book your session with India's top mental health professionals.",
+    "subtitle": "These profiles and fees are examples. Confirm details with a provider before booking independently.",
     "search": "Search by name or specialty...",
     "allIndia": "All India",
-    "featured": "Featured",
+    "featured": "Example",
     "session": "Session",
-    "bookCall": "Book via Call",
-    "noExperts": "No experts found in {{city}} matching \"{{query}}\".",
-    "clinicDetails": "Clinic Details",
-    "privateClinic": "Private Clinic",
-    "contactNum": "Contact Number",
-    "mention": "Please mention",
-    "mentionMindPulse": "MindPulse",
-    "mentionSuffix": "while calling to avail special priority session booking.",
-    "callToBook": "Call to Book Now"
+    "bookCall": "Appointment checklist",
+    "noExperts": "No experts found in {{city}} matching \"{{query}}\"."
   },
   "contact": {
     "title1": "Contact",

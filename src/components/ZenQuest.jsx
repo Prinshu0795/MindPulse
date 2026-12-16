@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Gamepad2, Leaf, Zap, Trash2, Wind, Lock, Volume2, Trophy, 
@@ -218,22 +218,13 @@ const WorryBoxView = ({ worry, setWorry, isWorryDissolving, handleWorrySubmit })
 
 const ZenQuest = () => {
     const { t } = useTranslation();
-    const [streak, setStreak] = useState(0);
-    const [points, setPoints] = useState(0);
+    const [points, setPoints] = useState(() => Number(localStorage.getItem('zen_points')) || 0);
     const [activeTab, setActiveTab] = useState('garden');
     const [bubbles, setBubbles] = useState(Array(15).fill(false));
     const [worry, setWorry] = useState('');
     const [isWorryDissolving, setIsWorryDissolving] = useState(false);
     const [groundingStep, setGroundingStep] = useState(0);
-    const [unlockedSounds, setUnlockedSounds] = useState(false);
-
-    useEffect(() => {
-        const savedStreak = localStorage.getItem('zen_streak') || 0;
-        const savedPoints = localStorage.getItem('zen_points') || 0;
-        setStreak(parseInt(savedStreak));
-        setPoints(parseInt(savedPoints));
-        if (parseInt(savedStreak) >= 3) setUnlockedSounds(true);
-    }, []);
+    const [unlockedSounds] = useState(() => Number(localStorage.getItem('zen_streak')) >= 3);
 
     const popBubble = (idx) => {
         if (bubbles[idx]) return;

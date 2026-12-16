@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -6,17 +6,17 @@ import {
     BarChart3, History, Activity, Info, CheckCircle2, AlertTriangle, ChevronRight, Moon, Zap, BrainCircuit, ClipboardList
 } from 'lucide-react';
 import {
-    AreaChart, Area, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
+    Legend, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 
 import DASS21 from '../components/assessments/DASS21';
 import PHQ9 from '../components/assessments/PHQ9';
 import WHO5 from '../components/assessments/WHO5';
 import DailyCheckInModal from '../components/DailyCheckInModal';
-import ChatSection from '../components/ChatSection';
-import ZenQuest from '../components/ZenQuest';
+import CheckinJournal from '../components/CheckinJournal';
+import SmallSteps from '../components/SmallSteps';
+import CheckinComparison from '../components/CheckinComparison';
 import { useTranslation } from 'react-i18next';
-import dashboardBgImage from '../assets/MindpulseHomePage.jpg';
 
 // PSS-10 Questions
 const pssQuestions = [
@@ -48,12 +48,16 @@ const Dashboard = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    useEffect(() => {
+        if (location.hash === '#small-steps') document.getElementById('small-steps')?.scrollIntoView();
+    }, [location]);
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
     const API_URL = `${BASE_URL.replace(/\/$/, '')}/api`;
 
     // State for Analytics Data
     const [analytics, setAnalytics] = useState({ checkins: [], mentalAssessments: [], legacyAssessments: [], topTriggers: [] });
-    const [loading, setLoading] = useState(true);
+    const [loadState, setLoadState] = useState('loading');
+    const [saveError, setSaveError] = useState('');
 
     // Modal states
     const [isDailyCheckInOpen, setIsDailyCheckInOpen] = useState(false);
@@ -65,9 +69,8 @@ const Dashboard = () => {
     const [answers, setAnswers] = useState([]);
     const [legacyResult, setLegacyResult] = useState(null);
 
-    const fetchAnalytics = async () => {
+    const fetchAnalytics = useCallback(async () => {
         if (!user) {
-            setLoading(false);
             return;
         }
         try {
@@ -76,17 +79,17 @@ const Dashboard = () => {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const data = await response.json();
-            if (data.success) setAnalytics(data.data);
-        } catch (err) {
-            console.error('Error fetching analytics:', err);
-        } finally {
-            setLoading(false);
+            if (!response.ok || !data.success) throw new Error('Analytics unavailable');
+            setAnalytics(data.data);
+            setLoadState('ready');
+        } catch {
+            setLoadState('failed');
         }
-    };
+    }, [user, API_URL]);
 
     useEffect(() => {
         fetchAnalytics();
-    }, [user, API_URL]);
+    }, [fetchAnalytics]);
 
     useEffect(() => {
         if (location.state?.openAssessment) {
@@ -94,34 +97,6 @@ const Dashboard = () => {
             window.history.replaceState({}, document.title);
         }
     }, [location.state]);
-
-    // Legacy save logic (PSS-10, GAD-7)
-    const saveLegacyStats = async (score, type) => {
-        const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
-        const triggers = ['Work', 'Health', 'Family', 'Social', 'Money'];
-        const randomTrigger = triggers[Math.floor(Math.random() * triggers.length)];
-        
-        const lastLegacy = analytics.legacyAssessments[analytics.legacyAssessments.length - 1] || {};
-        const newEntry = {
-            date: today,
-            stress: type === 'PSS-10' ? score : (lastLegacy.stress || 15),
-            anxiety: type === 'GAD-7' ? score : (lastLegacy.anxiety || 7),
-            trigger: randomTrigger,
-            fullDate: new Date().toISOString()
-        };
-
-        try {
-            const token = localStorage.getItem('mindpulse_token');
-            await fetch(`${API_URL}/assessments`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify(newEntry)
-            });
-            fetchAnalytics();
-        } catch (err) {
-            console.error(err);
-        }
-    };
 
     const handleLegacyAnswer = (val) => {
         const questions = activeAssessmentModal === 'PSS-10' ? pssQuestions : gadQuestions;
@@ -154,8 +129,6 @@ const Dashboard = () => {
             }
             setLegacyResult({ score, severity });
 
-            saveLegacyStats(score, activeAssessmentModal);
-            
             // Log legacy tests into mental assessments history for unified tracking
             saveMentalAssessment({
                 type: activeAssessmentModal,
@@ -171,14 +144,16 @@ const Dashboard = () => {
     const saveMentalAssessment = async (data) => {
         try {
             const token = localStorage.getItem('mindpulse_token');
-            await fetch(`${API_URL}/assessments/history`, {
+            setSaveError('');
+            const response = await fetch(`${API_URL}/assessments/history`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 body: JSON.stringify(data)
             });
-            fetchAnalytics();
-        } catch (err) {
-            console.error(err);
+            if (!response.ok) throw new Error('Assessment save failed');
+            await fetchAnalytics();
+        } catch {
+            setSaveError('Could not save your assessment. Check your connection and sign-in before trying again.');
         }
     };
 
@@ -206,8 +181,8 @@ const Dashboard = () => {
             if (latest.anxietyLevel > prev.anxietyLevel && latest.sleepQuality < prev.sleepQuality) {
                 insights.push("Your recent check-ins show higher anxiety alongside lower sleep quality.");
             }
-            if (latest.energyLevel > prev.energyLevel || ['Very Happy', 'Happy'].includes(latest.mood)) {
-                insights.push("Your reported well-being has improved compared with your previous period.");
+            if (latest.energyLevel > prev.energyLevel) {
+                insights.push("You reported more energy than at your previous check-in.");
             }
         }
         
@@ -216,6 +191,12 @@ const Dashboard = () => {
         
         if (insights.length === 0) insights.push("Complete more check-ins to unlock personalized trend insights.");
         return insights;
+    };
+
+    const recentCheckins = analytics.checkins.slice(-7);
+    const recentAverage = (metric, field) => {
+        const reported = analytics.pythonData?.sleep_energy?.[metric];
+        return (reported ?? recentCheckins.reduce((sum, row) => sum + row[field], 0) / recentCheckins.length).toFixed(1);
     };
 
     // Chart Data Formatting
@@ -237,10 +218,10 @@ const Dashboard = () => {
             <div className="max-w-6xl mx-auto relative z-10">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
                     <div>
-                        <h2 className="text-3xl font-extrabold text-text-primary mb-1.5">{t('dashboard.title')}</h2>
+                        <h2 className="!text-3xl font-extrabold text-text-primary mb-1.5">{t('dashboard.title')}</h2>
                         <p className="text-text-secondary text-sm sm:text-base">{t('dashboard.subtitle')}</p>
                     </div>
-                    <div className="flex flex-wrap gap-2.5">
+                    <div className="flex flex-wrap gap-2.5 md:justify-end">
                         <Link
                             to="/chat"
                             className="flex items-center gap-2 bg-surface text-text-primary border border-border px-4 py-2.5 rounded-2xl font-bold hover:border-accent hover:bg-bg transition-all shadow-sm text-xs sm:text-sm"
@@ -278,7 +259,31 @@ const Dashboard = () => {
                     </div>
                 </div>
 
-                {!user || (analytics.checkins.length === 0 && analytics.legacyAssessments.length === 0 && analytics.mentalAssessments.length === 0) ? (
+                <SmallSteps key={user?.id || user?._id || user?.email} latest={analytics.checkins.at(-1)} />
+                <CheckinJournal rows={analytics.checkins} onUpdate={(id, notes) => setAnalytics(prev => ({
+                    ...prev, checkins: prev.checkins.map(row => row._id === id ? { ...row, notes } : row)
+                }))} />
+                <CheckinComparison comparison={analytics.pythonData?.comparison} />
+                {analytics.pythonError && <p role="status" className="mb-5 text-sm">Detailed analytics are unavailable. Your activities and check-ins still work. <button className="underline" onClick={fetchAnalytics}>Retry</button></p>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-6">
+                    {['PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'].map(test => (
+                        <button
+                            key={test}
+                            onClick={() => setActiveAssessmentModal(test)}
+                            className="p-4 bg-surface border border-border hover:border-accent/60 rounded-2xl text-left transition-all flex justify-between items-center group shadow-sm hover:shadow"
+                        >
+                            <div>
+                                <h4 className="font-bold text-text-primary text-sm group-hover:text-accent transition-colors">{test}</h4>
+                                <p className="text-[11px] text-text-secondary">{t('dashboard.screening')}</p>
+                            </div>
+                            <ChevronRight className="text-text-secondary group-hover:text-accent group-hover:translate-x-0.5 transition-all" size={16} />
+                        </button>
+                    ))}
+                </div>
+                {saveError && <p role="alert" className="mb-4 text-red-500">{saveError}</p>}
+                {loadState === 'loading' ? <p role="status">Loading your check-ins…</p>
+                    : loadState === 'failed' ? <p role="alert">Could not load your dashboard. <button className="underline" onClick={fetchAnalytics}>Retry</button></p>
+                    : !user || (analytics.checkins.length === 0 && analytics.legacyAssessments.length === 0 && analytics.mentalAssessments.length === 0) ? (
                     <div className="bg-surface rounded-3xl p-10 sm:p-14 border border-border text-center flex flex-col items-center justify-center shadow-sm">
                         <div className="w-16 h-16 bg-bg rounded-2xl flex items-center justify-center text-accent mb-4 border border-border shadow-sm">
                             <Activity size={32} />
@@ -290,22 +295,6 @@ const Dashboard = () => {
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-6">
-                            {['PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'].map(test => (
-                                <button
-                                    key={test}
-                                    onClick={() => setActiveAssessmentModal(test)}
-                                    className="p-4 bg-surface border border-border hover:border-accent/60 rounded-2xl text-left transition-all flex justify-between items-center group shadow-sm hover:shadow"
-                                >
-                                    <div>
-                                        <h4 className="font-bold text-text-primary text-sm group-hover:text-accent transition-colors">{test}</h4>
-                                        <p className="text-[11px] text-text-secondary">{t('dashboard.screening')}</p>
-                                    </div>
-                                    <ChevronRight className="text-text-secondary group-hover:text-accent group-hover:translate-x-0.5 transition-all" size={16} />
-                                </button>
-                            ))}
-                        </div>
-
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
                             <div className="lg:col-span-2 bg-surface rounded-xl p-6 border border-border min-w-0">
                                 <div className="flex justify-between items-center mb-6">
@@ -321,10 +310,12 @@ const Dashboard = () => {
                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
                                                 <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} />
                                                 <YAxis hide domain={[0, 10]} />
+                                                <Legend />
+                                                <Line type="monotone" dataKey="Energy" stroke="#0d9488" strokeWidth={2} dot={trendData.length === 1} />
                                                 <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB' }} />
-                                                <Line type="monotone" dataKey="Stress" stroke="#EF4444" strokeWidth={2} dot={false} />
-                                                <Line type="monotone" dataKey="Anxiety" stroke="#F59E0B" strokeWidth={2} dot={false} />
-                                                <Line type="monotone" dataKey="Sleep" stroke="#4F46E5" strokeWidth={2} dot={false} />
+                                                <Line type="monotone" dataKey="Stress" stroke="#EF4444" strokeWidth={2} dot={trendData.length === 1} />
+                                                <Line type="monotone" dataKey="Anxiety" stroke="#F59E0B" strokeWidth={2} dot={trendData.length === 1} />
+                                                <Line type="monotone" dataKey="Sleep" stroke="#4F46E5" strokeWidth={2} dot={trendData.length === 1} />
                                             </LineChart>
                                         </ResponsiveContainer>
                                     </div>
@@ -358,7 +349,7 @@ const Dashboard = () => {
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                                 {['PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'].map(type => {
-                                    const latest = analytics.mentalAssessments?.find(a => a.type === type) 
+                                    const latest = analytics.mentalAssessments?.findLast(a => a.type === type)
                                         || (['PSS-10', 'GAD-7'].includes(type) ? [...(analytics.legacyAssessments || [])].reverse().map(l => ({
                                             type: type,
                                             score: type === 'PSS-10' ? l.stress : l.anxiety,
@@ -426,14 +417,14 @@ const Dashboard = () => {
                                         <div className="flex justify-between items-center p-4 bg-bg rounded-lg border border-border">
                                             <span className="text-text-secondary font-medium">{t('dashboard.avgSleep')}</span>
                                             <span className="text-xl font-bold text-indigo-500">
-                                                {(analytics.checkins.reduce((a, b) => a + b.sleepQuality, 0) / analytics.checkins.length).toFixed(1)} / 10
+                                                {recentAverage('average_sleep', 'sleepQuality')} / 10
                                             </span>
                                         </div>
                                         <div className="flex justify-between items-center p-4 bg-bg rounded-lg border border-border">
                                             <span className="text-text-secondary font-medium">{t('dashboard.avgEnergy')}</span>
                                             <span className="text-xl font-bold text-amber-500 flex items-center gap-2">
                                                 <Zap size={16} />
-                                                {(analytics.checkins.reduce((a, b) => a + b.energyLevel, 0) / analytics.checkins.length).toFixed(1)} / 10
+                                                {recentAverage('average_energy', 'energyLevel')} / 10
                                             </span>
                                         </div>
                                         <p className="text-xs text-text-secondary text-center mt-4">
@@ -535,6 +526,10 @@ const Dashboard = () => {
 
                 {isDailyCheckInOpen && (
                     <DailyCheckInModal 
+                        onPractice={() => {
+                            setIsDailyCheckInOpen(false);
+                            document.getElementById('small-steps')?.scrollIntoView();
+                        }}
                         onClose={() => setIsDailyCheckInOpen(false)} 
                         onComplete={() => {
                             fetchAnalytics();

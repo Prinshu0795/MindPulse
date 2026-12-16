@@ -1,7 +1,8 @@
 import React from 'react';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { ThemeProvider as UIThemeProvider } from './context/ThemeContext';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthProvider';
+import { useAuth } from './context/AuthContext';
+import { ThemeProvider as UIThemeProvider } from './context/ThemeProvider';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 // Layout & Global Components
@@ -35,7 +36,8 @@ import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
 
 // Admin
-import { AdminAuthProvider, useAdminAuth } from './admin/context/AdminAuthContext';
+import { AdminAuthProvider } from './admin/context/AdminAuthProvider';
+import { useAdminAuth } from './admin/context/AdminAuthContext';
 import AdminLogin from './admin/AdminLogin';
 import AdminApp from './admin/AdminApp';
 
@@ -79,9 +81,11 @@ const AdminProtectedRoute = ({ children }) => {
 };
 
 const AppContent = () => {
+  const { pathname } = useLocation();
+  const focused = pathname.startsWith('/dashboard') || ['/chat', '/checkin', '/zenquest'].includes(pathname);
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text-primary transition-colors duration-300">
-      <Navbar />
+      <Navbar key={pathname} />
       <div className="flex-grow">
         <Routes>
           {/* Public Routes */}
@@ -132,7 +136,7 @@ const AppContent = () => {
         </Routes>
       </div>
       <Footer />
-      <CustomerService />
+      {!focused && <CustomerService />}
       <AuthModal />
     </div>
   );

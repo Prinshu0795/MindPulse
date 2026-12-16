@@ -2,13 +2,11 @@ import React from 'react';
 import { Sparkles, ArrowLeft, Heart, ShieldCheck, BarChart3, Wind } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTranslation } from 'react-i18next';
 import SEO from '../components/SEO';
 import ZenQuest from '../components/ZenQuest';
 
 const ZenQuestPage = () => {
     const { user } = useAuth();
-    const { t } = useTranslation();
 
     return (
         <div className="min-h-screen bg-bg text-text-primary pt-28 pb-20 px-4 sm:px-6 relative transition-colors duration-300">

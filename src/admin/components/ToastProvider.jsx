@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
 
-const ToastContext = createContext();
+import { ToastContext } from './Toast';
 
 export const ToastProvider = ({ children }) => {
     const [toasts, setToasts] = useState([]);
@@ -41,5 +41,3 @@ export const ToastProvider = ({ children }) => {
         </ToastContext.Provider>
     );
 };
-
-export const useToast = () => useContext(ToastContext);

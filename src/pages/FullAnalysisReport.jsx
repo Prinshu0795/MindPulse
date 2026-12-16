@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Download, AlertTriangle, Activity, BrainCircuit, Moon, Zap, Flame, Loader2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -111,11 +110,11 @@ const FullAnalysisReport = () => {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                     <div>
                         <h1 className="text-3xl font-bold text-text-primary">Full Data Analysis</h1>
-                        <p className="text-sm text-text-secondary mt-1">Deep clinical metrics and predictive patterns powered by AI</p>
+                        <p className="text-sm text-text-secondary mt-1">Trends from your assessments and daily check-ins</p>
                     </div>
                     <button 
                         onClick={handleDownload}
-                        disabled={isDownloading}
+                        disabled={isDownloading || !pythonData}
                         className="flex items-center gap-2 bg-accent text-white px-5 py-2.5 rounded-xl font-medium hover:bg-accent/90 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {isDownloading ? (
@@ -132,7 +131,7 @@ const FullAnalysisReport = () => {
 
                 {!pythonData ? (
                     <div className="bg-surface rounded-xl p-8 border border-border text-center">
-                        <p className="text-text-secondary">Analytics processing service is currently synchronizing.</p>
+                        <p className="text-text-secondary">Analytics are unavailable. Please try again later.</p>
                     </div>
                 ) : (
                     <div className="space-y-8">
@@ -172,7 +171,7 @@ const FullAnalysisReport = () => {
                             <section className="bg-surface rounded-xl p-8 border border-border">
                                 <h2 className="text-2xl font-bold text-text-primary mb-6 flex items-center gap-2">
                                     <Moon size={24} className="text-indigo-500" />
-                                    Sleep & Energy Dynamics
+                                    Sleep & Energy (up to 7 recent check-ins)
                                 </h2>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="bg-bg p-5 rounded-xl border border-border flex items-center justify-between">
@@ -217,7 +216,7 @@ const FullAnalysisReport = () => {
                         <section className="bg-surface rounded-xl p-8 border border-border">
                             <h2 className="text-2xl font-bold text-text-primary mb-6 flex items-center gap-2">
                                 <BrainCircuit size={24} className="text-indigo-500" />
-                                Personalized AI Insights
+                                Personalized Insights
                             </h2>
                             <div className="space-y-4">
                                 {(pythonData.insights || []).map((insight, idx) => (

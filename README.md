@@ -1,7 +1,7 @@
 # MindPulse 🧠✨
 ### Your Comprehensive Mental Well-being Companion
 
-MindPulse is a sophisticated, AI-powered web platform designed to provide interactive support, stress tracking, and calming virtual experiences. Built with a "Calm UI" philosophy, it offers users a sanctuary to manage their mental health through cutting-edge technology and verified expert connections.
+MindPulse is a sophisticated, AI-powered web platform designed to provide interactive support, stress tracking, and calming virtual experiences. Built with a "Calm UI" philosophy, it offers users a sanctuary to manage their mental health through cutting-edge technology and appointment preparation.
 
 ---
 
@@ -12,14 +12,14 @@ MindPulse is a sophisticated, AI-powered web platform designed to provide intera
 - Immediate **AI-driven emotional support** via chat and voice.
 - **Gamified stress relief** to make mental wellness a daily habit.
 - **Data-driven tracking** to help users visualize their emotional journey.
-- **Direct connections** to verified human experts for professional care.
+- **Appointment preparation** with a checklist and a link to the National Medical Commission doctor search.
 
 ---
 
 ## 2. Key Features
 
 ### 💬 AI Virtual Connection
-- **Empathetic Chatbot**: Powered by Groq (Llama 3.3), providing soothing and personalized responses.
+- **Empathetic Chatbot**: Signed-in reflection chat through a server-side Groq integration.
 - **Voice Interaction**: Integrated Web Speech API allows users to speak to the AI and hear responses.
 - **Auto-Send**: Advanced voice logic that automatically submits messages once the user stops speaking.
 
@@ -38,7 +38,7 @@ MindPulse is a sophisticated, AI-powered web platform designed to provide intera
 
 ### 👨‍⚕️ Expert Connect
 - **Verified Directory**: A list of top-rated psychologists and psychiatrists across India.
-- **Direct Booking**: "Call-to-Book" system that reveals professional clinic details and contact numbers.
+- **Example profiles** for exploring specialties. Bookings and listed fees are unverified.
 
 ---
 
@@ -53,7 +53,7 @@ MindPulse is a sophisticated, AI-powered web platform designed to provide intera
 | **Auth** | JWT / Bcrypt / OAuth | Secure authentication with JSON Web Tokens and Google Login. |
 | **Animations** | Framer Motion | Smooth transitions, micro-animations, and menu reveals. |
 | **Icons** | Lucide React | Consistent, high-quality stroke icons across the platform. |
-| **AI (Chat)** | Groq SDK | High-speed inference using Llama 3 models for the chatbot. |
+| **AI (Chat)** | Groq API | Server-side requests via Express. |
 | **Voice** | Web Speech API | Browser-native SpeechRecognition and SpeechSynthesis. |
 | **Deployment** | Vercel / Render | Frontend and backend deployment with CI/CD. |
 
@@ -65,7 +65,7 @@ MindPulse is a sophisticated, AI-powered web platform designed to provide intera
 2.  **Authentication**: Users can sign up with email/password or Google. Passwords are hashed with Bcrypt, and sessions are managed via JWT.
 3.  **Backend Logic**: Express.js handles routing and controllers for auth, user profiles, and AI integrations.
 4.  **Database**: MongoDB stores user information securely.
-5.  **AI Engine**: Chat requests are proxied through the backend or handled client-side with appropriate API keys.
+5.  **AI Engine**: Express sends the latest user message and up to three recent exchanges to Groq. Check-in notes and account details are excluded.
 6.  **Voice Processing**: Native browser APIs handle STT and TTS.
 
 ---
@@ -100,3 +100,28 @@ MindPulse is a sophisticated, AI-powered web platform designed to provide intera
 
 ---
 *Developed with a focus on peace, privacy, and modern technology. 🌿*
+
+
+## Running and testing MindPulse
+
+Install dependencies from the project root with Node 22 or newer and Python available on PATH.
+
+```sh
+npm ci
+npm --prefix backend ci
+python -m pip install -r python_analytics/requirements.txt
+npm run fullstack
+```
+
+Before starting, create local environment files from the examples if missing. Match VITE_API_URL to the Express port. Configure MONGO_URI, JWT_SECRET, JWT_EXPIRE, JWT_COOKIE_EXPIRE and PYTHON_SERVICE_URL in backend/.env. Set GROQ_API_KEY only on the server. Revoke previously published browser keys before release. The chat budget of ten messages per account per minute is local to each process. Use a shared limiter for multiple replicas.
+
+FastAPI should run on a private interface. The comparison uses the latest 14 complete check-ins, grouped into two sets of seven even if dates are missing. It describes user ratings and makes no clinical prediction. Activity feedback is optional. Dashboard history shows up to 30 recent activities. Practice choices, timestamps and outcomes are saved in MongoDB separately from journal notes.
+
+```sh
+python -m unittest discover -s python_analytics -v
+npm --prefix backend test
+npm run build
+npm run lint
+```
+
+The backend tests launch a temporary FastAPI process and stub Groq. To include the database test, set TEST_MONGO_PORT to the port of a disposable loopback MongoDB instance. It creates a new test database there and does not use MONGO_URI.

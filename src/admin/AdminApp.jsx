@@ -10,7 +10,7 @@ import AdminAssessments from './AdminAssessments';
 import AdminMentalAssessments from './AdminMentalAssessments';
 import AdminCheckIns from './AdminCheckIns';
 import AdminSettings from './AdminSettings';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider } from './components/ToastProvider';
 import './admin.css';
 
 const AdminApp = () => {

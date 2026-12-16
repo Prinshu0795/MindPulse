@@ -110,6 +110,9 @@ exports.saveDailyCheckIn = async (req, res) => {
     try {
         const { mood, stressLevel, anxietyLevel, energyLevel, sleepQuality, stressTriggers, notes } = req.body;
         
+        if (notes !== undefined && (typeof notes !== 'string' || notes.length > 4000)) {
+            return res.status(400).json({ success: false, message: 'Use at most 4000 characters for your note.' });
+        }
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         
@@ -139,4 +142,19 @@ exports.saveDailyCheckIn = async (req, res) => {
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
+};
+
+// Change only the journal text. Original ratings and check-in date stay intact.
+exports.updateNote = async (req, res) => {
+    const notes = req.body?.notes;
+    if (typeof notes !== 'string' || notes.length > 4000 || !/^[a-f0-9]{24}$/i.test(req.params.id)) {
+        return res.sendStatus(400);
+    }
+    const row = await DailyCheckIn.findOneAndUpdate(
+        { _id: req.params.id, user: req.user.id },
+        { $set: { notes: notes.trim() } },
+        { returnDocument: 'after', runValidators: true }
+    ).select('notes -_id').lean();
+    if (!row) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-store').json(row);
 };

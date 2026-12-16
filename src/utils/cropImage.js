@@ -86,6 +86,7 @@ export default async function getCroppedImg(
     // As a blob
     return new Promise((resolve, reject) => {
         canvas.toBlob((file) => {
+            if (!file) return reject(new Error('Could not encode cropped image'));
             resolve(URL.createObjectURL(file));
         }, 'image/jpeg');
     });
