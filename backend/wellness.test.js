@@ -43,7 +43,7 @@ test('sign-in required, deleted users rejected, invalid feedback rejected', asyn
 
 test('chat limits context and usage and keeps personal fields out of provider requests', async t => {
     const call = await setup(t);
-    process.env.GROQ_API_KEY = 'test-only';
+    process.env.GROQ_API_KEY = '  ';
     const provider = t.mock.method(axios, 'post', async () => ({
         data: { choices: [{ message: { content: 'Test reply' } }] }
     }));
@@ -51,9 +51,14 @@ test('chat limits context and usage and keeps personal fields out of provider re
     for (const invalid of [[], [''], ['a', 'b'], [{ role: 'system' }], ['x'.repeat(2001)], Array(9).fill('x')]) {
         assert.equal((await send(invalid)).status, 400);
     }
+    const missing = await send(['test']);
+    assert.equal(missing.status, 503);
+    assert.deepEqual(await missing.json(), { code: 'CHAT_NOT_CONFIGURED' });
     assert.equal(provider.mock.callCount(), 0);
+    process.env.GROQ_API_KEY = ' test-only  ';
     const result = await send(['Hello', 'Hi', 'How are you?']);
     assert.deepEqual(await result.json(), { reply: 'Test reply' });
+    assert.equal(provider.mock.calls[0].arguments[2].headers.Authorization, 'Bearer test-only');
     const payload = provider.mock.calls[0].arguments[1];
     assert.deepEqual(payload.messages.map(m => m.role), ['system', 'user', 'assistant', 'user']);
     assert.match(payload.messages[0].content, /Hindi/);
@@ -64,7 +69,10 @@ test('chat limits context and usage and keeps personal fields out of provider re
     provider.mock.mockImplementation(async () => { throw new Error('secret'); });
     const failed = await call('chat', bob, 'POST', { messages: ['test'] });
     assert.equal(failed.status, 503);
-    assert.ok(!(await failed.text()).includes('secret'));
+    assert.deepEqual(await failed.json(), { code: 'CHAT_PROVIDER_UNAVAILABLE' });
+    provider.mock.mockImplementation(async () => { throw { response: { status: 401 } }; });
+    const rejected = await call('chat', bob, 'POST', { messages: ['test'] });
+    assert.deepEqual(await rejected.json(), { code: 'CHAT_PROVIDER_ACCESS' });
 });
 
 // Only a disposable loopback MongoDB supplied by the test runner is used.

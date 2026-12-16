@@ -115,18 +115,25 @@ const ChatSection = () => {
                 body: JSON.stringify({ messages: [...history, text], language: hi ? 'hi' : 'en' }),
                 signal: controller.signal
             });
-            if (!response.ok) throw new Error(String(response.status));
-            const { reply } = await response.json();
-            if (!reply || controller.signal.aborted) return;
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.code || String(response.status));
+            const reply = data?.reply;
+            if (typeof reply !== 'string' || !reply.trim()) throw new Error('CHAT_EMPTY_REPLY');
+            if (controller.signal.aborted) return;
             setMessages(prev => [...prev, { text: reply, isAI: true }]);
             speakResponse(reply);
         } catch (err) {
             if (controller.signal.aborted) return;
             setMessages(prev => prev.slice(0, -1));
             setInput(text);
-            setError(err.message === '429'
-                ? (hi ? 'एक मिनट बाद फिर कोशिश करें।' : 'Please wait a minute before trying again.')
-                : (hi ? 'चैट उपलब्ध नहीं है। फिर कोशिश करें।' : 'Chat is unavailable. Your draft is ready to retry.'));
+            const reasons = {
+                '401': hi ? 'फिर से साइन इन करें।' : 'Your session expired. Please sign in again.',
+                '429': hi ? 'एक मिनट बाद फिर कोशिश करें।' : 'Please wait a minute before trying again.',
+                CHAT_NOT_CONFIGURED: hi ? 'सर्वर पर चैट सेटअप अधूरा है।' : 'Chat setup is incomplete on the server.',
+                CHAT_PROVIDER_ACCESS: hi ? 'चैट सेवा से कनेक्शन की अनुमति नहीं मिली।' : 'The chat provider declined the server connection.',
+                CHAT_PROVIDER_REQUEST: hi ? 'चैट मॉडल उपलब्ध नहीं है।' : 'The chat provider could not process this request.'
+            };
+            setError(reasons[err.message] || (hi ? 'चैट उपलब्ध नहीं है। फिर कोशिश करें।' : 'Chat is unavailable. Your draft is ready to retry.'));
         } finally {
             if (active.current === controller) {
                 active.current = null;
