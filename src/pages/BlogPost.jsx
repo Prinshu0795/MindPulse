@@ -1,23 +1,20 @@
-import React, { useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React from 'react';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Clock, Calendar } from 'lucide-react';
 import { blogArticles } from '../data/blogData';
 import { motion } from 'framer-motion';
 import SEO from '../components/SEO';
 
 const BlogPost = () => {
+    const { state } = useLocation();
     const { slug } = useParams();
     const article = blogArticles.find(a => a.slug === slug);
-
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [slug]);
 
     if (!article) {
         return (
             <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-4">
                 <h2 className="text-2xl font-bold text-text-primary mb-4">Article Not Found</h2>
-                <Link to="/blog" className="text-accent font-medium hover:underline flex items-center gap-2">
+                <Link state={state} to="/blog" className="text-accent font-medium hover:underline flex items-center gap-2">
                     <ArrowLeft size={16} /> Back to Blog
                 </Link>
             </div>
@@ -49,8 +46,8 @@ const BlogPost = () => {
                 }}
             />
             <div className="max-w-3xl mx-auto">
-                <Link to="/blog" className="inline-flex items-center gap-2 text-text-secondary hover:text-accent transition-colors font-medium mb-10">
-                    <ArrowLeft size={18} /> Back to Journal
+                <Link state={state} to="/blog" className="inline-flex items-center gap-2 text-text-secondary hover:text-accent transition-colors font-medium mb-10">
+                    <ArrowLeft size={18} /> Back to Blog
                 </Link>
 
                 <motion.article 
@@ -100,7 +97,7 @@ const BlogPost = () => {
                         <h3 className="text-2xl font-bold mb-8">Related Articles</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {relatedArticles.map((rel) => (
-                                <Link to={`/blog/${rel.slug}`} key={rel.id} className="block bg-surface border border-border rounded-2xl p-6 hover:border-accent/50 transition-colors group">
+                                <Link state={state} to={`/blog/${rel.slug}`} key={rel.id} className="block bg-surface border border-border rounded-2xl p-6 hover:border-accent/50 transition-colors group">
                                     <span className="text-accent font-bold text-xs uppercase tracking-widest mb-3 block">
                                         {rel.category}
                                     </span>

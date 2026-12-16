@@ -52,7 +52,7 @@ html {
   font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.6;
-  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
 }
 
 body {
@@ -63,6 +63,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+@layer base {
 h1, h2, h3, h4, h5, h6 {
   color: var(--color-text-primary);
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -88,6 +89,8 @@ h3 {
 p {
   font-size: clamp(0.95rem, 1.2vw, 1.05rem);
   line-height: 1.65;
+}
+
 }
 
 /* Wysa-style organic shadows & glass effects with warm orange glow */
@@ -124,4 +127,65 @@ p {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-text-secondary);
+}
+@layer components {
+  .nav-item {
+    color: var(--color-text-secondary);
+    transition: background-color .15s, color .15s;
+  }
+  .nav-item:hover, .nav-item[aria-expanded=true] {
+    background: var(--color-surface-subtle);
+    color: var(--color-text-primary);
+  }
+  .nav-item[aria-current=page], .nav-item[data-active=true] {
+    background: var(--color-accent-light);
+    color: var(--nav-ink);
+  }
+  .nav-cta {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white;
+    background: #b83f17;
+  }
+  .nav-cta:hover { background: #973714; }
+  .nav-popover {
+    @apply absolute top-full mt-2 w-60 p-2 bg-surface rounded-2xl border border-border shadow-xl overflow-y-auto;
+    max-height: calc(100dvh - 6rem);
+  }
+  .mobile-dock {
+    @apply fixed inset-x-0 bottom-0 grid grid-cols-5 bg-surface border-t border-border px-1 pt-1;
+    padding-bottom: max(.25rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px #40210508;
+  }
+  .mobile-dock .nav-item {
+    @apply flex flex-col justify-center items-center gap-1 min-h-14 rounded-xl text-[11px] font-semibold;
+  }
+  .overlay-screen {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+  }
+  .overlay-screen::backdrop { background: transparent; }
+}
+:root { --nav-ink: #a53812; }
+.dark { --nav-ink: #ffad81; }
+:where(a, button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid var(--nav-ink);
+  outline-offset: 3px;
+}
+:where(button:enabled, summary) { cursor: pointer; }
+@media (width < 1024px) {
+  .app-shell { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  html { scroll-padding-block: 4.5rem 5rem; }
+  .app-shell:has(main :is(input, textarea):focus) .mobile-dock { display: none; }
+}
+@media (width < 370px) {
+  .mobile-dock .nav-item { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

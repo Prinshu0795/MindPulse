@@ -4,7 +4,12 @@ import { AuthContext } from './AuthContext';
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
-    const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+    const [authMode, setAuthMode] = useState(null);
+    const openAuth = (mode = 'login') => {
+        setError(null);
+        setAuthMode(mode);
+    };
+    const closeAuth = () => setAuthMode(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -38,6 +43,11 @@ export const AuthProvider = ({ children }) => {
         checkUserLoggedIn();
     }, [API_URL]);
 
+    useEffect(() => {
+        window.addEventListener('popstate', closeAuth);
+        return () => window.removeEventListener('popstate', closeAuth);
+    }, []);
+
     const register = async (name, email, password) => {
         try {
             setError(null);
@@ -50,7 +60,7 @@ export const AuthProvider = ({ children }) => {
             if (data.success) {
                 setUser(data.user);
                 localStorage.setItem('mindpulse_token', data.token);
-                setIsAuthModalOpen(false);
+                closeAuth();
                 return { success: true };
             } else {
                 setError(data.message);
@@ -80,7 +90,7 @@ export const AuthProvider = ({ children }) => {
             if (data.success) {
                 setUser(data.user);
                 localStorage.setItem('mindpulse_token', data.token);
-                setIsAuthModalOpen(false);
+                closeAuth();
                 return { success: true };
             } else {
                 setError(data.message);
@@ -108,8 +118,9 @@ export const AuthProvider = ({ children }) => {
             login,
             register,
             logout,
-            isAuthModalOpen,
-            setIsAuthModalOpen,
+            authMode,
+            openAuth,
+            closeAuth,
             loading,
             error
         }}>

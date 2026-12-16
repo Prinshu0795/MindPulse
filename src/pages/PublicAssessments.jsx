@@ -56,15 +56,12 @@ const assessments = [
 
 const PublicAssessments = () => {
     const { t } = useTranslation();
-    const { user, setIsAuthModalOpen } = useAuth();
+    const { user, openAuth } = useAuth();
     const navigate = useNavigate();
 
     const handleTakeAssessment = (id) => {
-        if (!user) {
-            setIsAuthModalOpen(true);
-        } else {
-            navigate('/dashboard', { state: { openAssessment: id } });
-        }
+        navigate('/dashboard?assessment=' + id);
+        if (!user) openAuth();
     };
 
     return (
@@ -174,7 +171,7 @@ const PublicAssessments = () => {
                             {t('assessments.readyDesc')}
                         </p>
                         <button 
-                            onClick={() => setIsAuthModalOpen(true)}
+                            onClick={() => openAuth('register')}
                             className="bg-accent text-white px-8 py-3.5 rounded-2xl font-bold hover:bg-accent/90 transition-all shadow-md shadow-accent/20 active:scale-[0.98]"
                         >
                             {t('assessments.getStarted')}

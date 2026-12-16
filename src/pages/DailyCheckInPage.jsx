@@ -34,7 +34,7 @@ const triggersList = [
 
 const DailyCheckInPage = () => {
     const { t } = useTranslation();
-    const { user, setIsAuthModalOpen } = useAuth();
+    const { user, openAuth, loading } = useAuth();
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
     const API_URL = `${BASE_URL.replace(/\/$/, '')}/api`;
 
@@ -65,7 +65,7 @@ const DailyCheckInPage = () => {
 
     const submitCheckIn = async () => {
         if (!user) {
-            setIsAuthModalOpen(true);
+            openAuth();
             return;
         }
         setIsSubmitting(true);
@@ -94,6 +94,8 @@ const DailyCheckInPage = () => {
             setIsSubmitting(false);
         }
     };
+
+    if (loading) return <div role="status" className="pt-32 text-center min-h-screen">Loading…</div>;
 
     return (
         <div className="min-h-screen bg-bg text-text-primary pt-28 pb-20 px-4 sm:px-6 relative transition-colors duration-300">
@@ -148,7 +150,7 @@ const DailyCheckInPage = () => {
                             </p>
                         </div>
                         <button
-                            onClick={() => setIsAuthModalOpen(true)}
+                            onClick={() => openAuth()}
                             className="inline-flex items-center gap-2 bg-accent text-white px-8 py-3.5 rounded-2xl font-bold hover:bg-accent/90 transition-all shadow-md shadow-accent/20 active:scale-[0.98]"
                         >
                             <LogIn size={18} />

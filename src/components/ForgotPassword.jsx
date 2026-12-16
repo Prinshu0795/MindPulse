@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { Mail, Loader2, ArrowLeft } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 
 const ForgotPassword = () => {
+    const { openAuth } = useAuth();
+    const { state } = useLocation();
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState(null);
@@ -43,9 +47,9 @@ const ForgotPassword = () => {
                 animate={{ scale: 1, opacity: 1 }}
                 className="bg-surface rounded-xl p-8 max-w-md w-full shadow-xl border border-border"
             >
-                <a href="/" className="inline-flex items-center text-sm font-medium text-text-secondary hover:text-accent mb-6 transition-colors">
+                <Link to={state?.from || '/'} replace onClick={() => openAuth()} className="inline-flex items-center text-sm font-medium text-text-secondary hover:text-accent mb-6 transition-colors">
                     <ArrowLeft size={16} className="mr-2" /> Back to Login
-                </a>
+                </Link>
 
                 <div className="text-center mb-8">
                     <h3 className="text-2xl font-bold text-text-primary mb-2">

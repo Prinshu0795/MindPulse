@@ -37,7 +37,8 @@ const ChatSection = () => {
     ];
 
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        const feed = messagesEndRef.current?.parentElement;
+        if (feed) feed.scrollTop = feed.scrollHeight;
     };
 
     useEffect(() => {
@@ -213,7 +214,7 @@ const ChatSection = () => {
                     </div>
 
                     {/* Chat Messages Feed */}
-                    <div className="h-[420px] overflow-y-auto p-4 sm:p-6 space-y-4 bg-bg/40">
+                    <div className="h-[clamp(220px,40dvh,420px)] sm:h-[420px] overflow-y-auto p-4 sm:p-6 space-y-4 bg-bg/40">
                         {messages.map((msg, i) => (
                             <div key={i} className={`flex items-start gap-2.5 ${msg.isAI ? 'justify-start' : 'justify-end'}`}>
                                 {msg.isAI && (

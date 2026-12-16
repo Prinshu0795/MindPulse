@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronRight, Activity } from 'lucide-react';
+import { X, CheckCircle2, ChevronRight, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
@@ -75,6 +75,7 @@ const WHO5 = ({ onComplete, onClose }) => {
                             <span className="text-sm font-medium text-text-secondary">
                                 {currentIdx + 1} {t('assessments.of')} {questions.length}
                             </span>
+                            <button aria-label={t('common.close')} onClick={onClose} className="p-2 rounded-xl hover:bg-bg"><X size={20}/></button>
                         </div>
                         <h3 className="text-xl font-bold text-text-primary mb-8 leading-snug">
                             Over the last 2 weeks: <br/><br/>

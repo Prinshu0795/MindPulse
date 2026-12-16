@@ -87,7 +87,7 @@ export default function SmallSteps({ latest }) {
         : latest.mood === 'Sad' ? 'connect' : latest.stressLevel >= 7 ? 'plan' : null);
     const recent = records || [];
     return (
-        <section id="small-steps" className="mb-7 rounded-3xl border border-border bg-surface overflow-hidden scroll-mt-28">
+        <section id="small-steps" className="mb-7 rounded-3xl border border-border bg-surface overflow-hidden">
             <div className="p-5 sm:p-7 bg-gradient-to-br from-[#e1f1eb] via-[#f3f8ee] to-[#fff1db] text-[#173f39]">
                 {!current ? <>
                     <div className="flex items-center justify-between gap-3 flex-wrap">

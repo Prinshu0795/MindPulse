@@ -6,8 +6,10 @@ import SEO from '../components/SEO';
 import ChatSection from '../components/ChatSection';
 
 const ChatPage = () => {
-    const { user, setIsAuthModalOpen } = useAuth();
+    const { user, openAuth, loading } = useAuth();
 
+
+    if (loading) return <div role="status" className="pt-32 text-center min-h-screen">Loading…</div>;
 
     return (
         <div className="min-h-screen bg-bg text-text-primary pt-28 pb-20 px-4 sm:px-6 relative transition-colors duration-300">
@@ -48,7 +50,7 @@ const ChatPage = () => {
                             </Link>
                         ) : (
                             <button
-                                onClick={() => setIsAuthModalOpen(true)}
+                                onClick={() => openAuth()}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-white text-xs font-bold hover:bg-accent/90 transition-all shadow-sm"
                             >
                                 <span>Sign in to chat</span>

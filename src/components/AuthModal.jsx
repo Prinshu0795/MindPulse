@@ -1,42 +1,35 @@
 import React, { useState } from 'react';
 import { X, Mail, User, Lock, Loader2, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import Modal from './Modal';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 const AuthModal = () => {
     const { t } = useTranslation();
-    const { isAuthModalOpen, setIsAuthModalOpen, login, register, error } = useAuth();
-    const [isLogin, setIsLogin] = useState(true);
+    const { authMode, closeAuth, login, register, error } = useAuth();
+    const [isLogin, setIsLogin] = useState(authMode === 'login');
+    const { pathname, search, hash } = useLocation();
+    const navigate = useNavigate();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
 
-    if (!isAuthModalOpen) return null;
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        if (isLogin) {
-            await login(email, password);
-        } else {
-            await register(name, email, password);
-        }
+        const result = await (isLogin ? login(email, password) : register(name, email, password));
         setLoading(false);
+        if (result.success && pathname === '/') navigate('/dashboard');
     };
 
     return (
-        <AnimatePresence>
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => setIsAuthModalOpen(false)}
-                    className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-                />
+        <Modal label={isLogin ? t('auth.signIn') : t('auth.createAccount')} onDismiss={closeAuth}
+            className="w-full max-w-md max-h-[92dvh] rounded-3xl overscroll-contain">
                 <motion.div
                     initial={{ scale: 0.95, opacity: 0, y: 15 }}
                     animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -45,7 +38,7 @@ const AuthModal = () => {
                     className="relative bg-surface rounded-3xl p-7 sm:p-9 max-w-md w-full shadow-2xl border border-border overflow-hidden"
                 >
                     <button
-                        onClick={() => setIsAuthModalOpen(false)}
+                        onClick={closeAuth}
                         className="absolute top-5 right-5 p-2 text-text-secondary hover:text-text-primary hover:bg-bg rounded-full transition-colors"
                         aria-label="Close"
                     >
@@ -65,7 +58,7 @@ const AuthModal = () => {
                     </div>
 
                     {error && (
-                        <div className="mb-5 p-3.5 rounded-2xl bg-red-500/10 text-red-500 text-xs sm:text-sm font-semibold border border-red-500/25">
+                        <div role="alert" className="mb-5 p-3.5 rounded-2xl bg-red-500/10 text-red-500 text-xs sm:text-sm font-semibold border border-red-500/25">
                             {error}
                         </div>
                     )}
@@ -81,7 +74,7 @@ const AuthModal = () => {
                                     <User size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary" />
                                     <input
                                         required={!isLogin}
-                                        type="text"
+                                        type="text" aria-label={t('auth.yourName')}
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         className="w-full pl-10 pr-4 py-3 rounded-2xl border border-border bg-bg focus:outline-none focus:ring-2 focus:ring-accent/40 text-text-primary text-sm transition-all"
@@ -96,7 +89,7 @@ const AuthModal = () => {
                                 <Mail size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary" />
                                 <input
                                     required
-                                    type="email"
+                                    type="email" aria-label={t('auth.emailAddress')}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     className="w-full pl-10 pr-4 py-3 rounded-2xl border border-border bg-bg focus:outline-none focus:ring-2 focus:ring-accent/40 text-text-primary text-sm transition-all"
@@ -110,7 +103,7 @@ const AuthModal = () => {
                                 <Lock size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary" />
                                 <input
                                     required
-                                    type="password"
+                                    type="password" aria-label={t('auth.password')}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
@@ -120,8 +113,8 @@ const AuthModal = () => {
                             {isLogin && (
                                 <div className="text-right mt-2">
                                     <Link 
-                                        to="/forgot-password" 
-                                        onClick={() => setIsAuthModalOpen(false)}
+                                        to="/forgot-password" state={{ from: pathname + search + hash }}
+                                        onClick={closeAuth}
                                         className="text-xs font-semibold text-accent hover:underline transition-colors"
                                     >
                                         {t('auth.forgotPassword')}
@@ -148,8 +141,7 @@ const AuthModal = () => {
                         </button>
                     </div>
                 </motion.div>
-            </div>
-        </AnimatePresence>
+        </Modal>
     );
 };
 

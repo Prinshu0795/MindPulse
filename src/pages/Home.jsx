@@ -1,23 +1,28 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
-import { Link, Navigate } from 'react-router-dom';
+import { ChevronDown, ArrowRight, Leaf, MessageCircle, Activity, ClipboardList, ChartNoAxesCombined, BookOpen, HeartHandshake } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import SEO from '../components/SEO';
 import homeHeroImage from '../assets/MindpulseHomePage.jpg';
 
 const Home = () => {
-    const { user, setIsAuthModalOpen } = useAuth();
-    const { t } = useTranslation();
+    const { user, openAuth } = useAuth();
+    const { t, i18n } = useTranslation();
+    const navigate = useNavigate();
+    const hi = i18n.language.startsWith('hi');
 
     // Interactive sample states for homepage preview
     const [activeFaq, setActiveFaq] = useState(null);
     const [poppedBubbles, setPoppedBubbles] = useState([false, false, false, false, false, false, false, false]);
 
-    if (user) {
-        return <Navigate to="/dashboard" />;
-    }
+    const destinations = [
+        ['/assessments', ClipboardList, t('navbar.assessments'), hi ? 'अपनी मनोदशा समझें' : 'Explore mood and stress questionnaires'],
+        ['/dashboard', ChartNoAxesCombined, t('navbar.dashboard'), hi ? 'अपनी प्रगति देखें' : 'See patterns in your check-ins'],
+        ['/resources', BookOpen, t('navbar.resources'), hi ? 'स्वयं की देखभाल' : 'Find practical self-care guides'],
+        ['/experts', HeartHandshake, t('navbar.experts'), hi ? 'विशेषज्ञों की जानकारी' : 'Explore professional support options']
+    ];
 
     const toggleBubble = (index) => {
         setPoppedBubbles(prev => {
@@ -85,12 +90,12 @@ const Home = () => {
             a: "MindPulse combines daily check-ins with gold-standard clinical screening instruments (PSS-10, GAD-7, DASS-21, PHQ-9, WHO-5) and an empathetic Groq-powered AI companion. Longitudinal trends and stress trigger correlations help you understand the root causes of distress."
         },
         {
-            q: "Is my personal wellness and check-in data private?",
-            a: "Yes. Your mental health data is strictly private and encrypted. We do not sell or share your individual check-ins, journal entries, or assessment answers with third parties or advertisers."
+            q: "Where can I review my check-ins?",
+            a: "Sign in and open your dashboard to review recent entries and see trends over time."
         },
         {
             q: "How does the AI wellness companion work?",
-            a: "MindPulse AI provides empathetic, soothing, real-time conversations in both English and Hindi. It subtly references your anonymized recent check-in mood and stress triggers to offer grounded coping techniques and compassionate reflection."
+            a: "AI Chat uses Groq to respond to your messages. You can ask for reflection prompts or coping ideas. Avoid sharing identifying details."
         },
         {
             q: "Can MindPulse replace professional medical evaluation?",
@@ -112,269 +117,43 @@ const Home = () => {
                 }}
             />
 
-            {/* Decorative Calming Background Orbs */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[650px] pointer-events-none overflow-hidden -z-10">
-                <div className="absolute top-12 left-10 w-96 h-96 rounded-full bg-accent/15 blur-3xl" />
-                <div className="absolute top-36 right-10 w-[30rem] h-[30rem] rounded-full bg-orange-400/15 dark:bg-orange-500/10 blur-3xl" />
-            </div>
-
-            {/* ========================================================= */}
-            {/* SECTION A: TWO-COLUMN HERO SECTION                       */}
-            {/* ========================================================= */}
-            <section className="pt-28 pb-16 md:pt-36 md:pb-24 px-4 sm:px-6 max-w-7xl mx-auto">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-                    
-                    {/* Left Column: Headline, Trust Pill, Subtitle, Actions */}
-                    <motion.div 
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6 }}
-                        className="lg:col-span-7 text-center lg:text-left space-y-6"
-                    >
-                        {/* Wysa-style trust pill badge */}
-                        <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs md:text-sm font-semibold tracking-wide">
-                            <span>Clinically-Inspired Everyday Mental Wellness</span>
-                        </div>
-
-                        {/* Main Heading */}
-                        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-text-primary leading-[1.15]">
-                            {t('home.title1')}{' '}
-                            <span className="text-accent">
-                                {t('home.title2')}
-                            </span>
-                        </h1>
-
-                        {/* Description */}
-                        <p className="text-text-secondary text-base sm:text-lg md:text-xl max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
-                            {t('home.subtitle')}
-                        </p>
-
-                        {/* Key Reassurance Badges */}
-                        <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs sm:text-sm text-text-secondary font-medium">
-                            <span className="text-text-secondary font-medium">100% Private & Encrypted</span>
-                            <span className="text-border hidden sm:inline">•</span>
-                            <span className="text-text-secondary font-medium">5 Validated Screenings</span>
-                            <span className="text-border hidden sm:inline">•</span>
-                            <span className="text-text-secondary font-medium">English & हिन्दी Support</span>
-                        </div>
-
-                        {/* Primary & Secondary Call to Actions */}
-                        <div className="pt-4 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-                            <button
-                                onClick={() => setIsAuthModalOpen(true)}
-                                className="w-full sm:w-auto inline-flex items-center justify-center bg-accent text-white px-8 py-4 rounded-2xl font-bold transition-all duration-300 hover:bg-accent/90 shadow-lg shadow-accent/25 hover:shadow-accent/40 active:scale-[0.98] text-base"
-                            >
-                                {t('home.cta')}
-                            </button>
-
-                            <Link
-                                to="/assessments"
-                                className="w-full sm:w-auto inline-flex items-center justify-center bg-surface text-text-primary border border-border px-7 py-4 rounded-2xl font-semibold transition-all hover:border-accent/40 hover:bg-bg shadow-sm text-base"
-                            >
-                                Explore Screenings
-                            </Link>
-                        </div>
-                    </motion.div>
-
-                    {/* Right Column: Hero Visual Showcase */}
-                    <motion.div 
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.7, delay: 0.1 }}
-                        className="lg:col-span-5 relative"
-                    >
-                        <div className="relative mx-auto max-w-md bg-surface border border-border/80 rounded-3xl overflow-hidden shadow-2xl shadow-accent/10 backdrop-blur-sm">
-                            <img 
-                                src={homeHeroImage} 
-                                alt="MindPulse - Hands holding in compassionate, gentle support" 
-                                className="w-full h-[400px] sm:h-[460px] object-cover object-center"
-                            />
-                        </div>
-                    </motion.div>
-
-                </div>
-            </section>
-
-            {/* ========================================================= */}
-            {/* SECTION B: CORE CAPABILITIES BENTO GRID                   */}
-            {/* ========================================================= */}
-            <section className="py-20 px-4 sm:px-6 max-w-7xl mx-auto border-t border-border/60">
-                <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-                    <span className="px-3.5 py-1 rounded-full bg-accent/10 text-accent font-bold text-xs uppercase tracking-wider">
-                        Everything You Need For Well-Being
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl font-extrabold text-text-primary tracking-tight">
-                        Built for Comfort, Backed by Science
-                    </h2>
-                    <p className="text-text-secondary text-base sm:text-lg">
-                        MindPulse brings together empathetic conversational support, clinically standardized metrics, and self-regulation exercises into one unified, calm space.
+            <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-24 lg:pt-36 pb-10 lg:pb-20 grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+                <div>
+                    <p className="flex items-center gap-2 text-sm font-bold text-[var(--nav-ink)] mb-4">
+                        <Leaf size={18}/>{hi ? 'रोज़ का मानसिक स्वास्थ्य' : 'Daily mental wellness'}
                     </p>
+                    <h1 className="text-[clamp(min(10.6vw,2.6rem),5.6vw,5rem)] font-extrabold tracking-tight leading-[1.12]">
+                        {hi ? 'आज आप' : 'How are you'}<br/>
+                        <span className="text-[var(--nav-ink)]">{hi ? 'कैसा महसूस कर रहे हैं?' : 'feeling today?'}</span>
+                    </h1>
+                    <p className="text-text-secondary text-base sm:text-lg leading-relaxed max-w-lg mt-5">
+                        {hi ? 'अपना मूड दर्ज करें, तनाव के पैटर्न समझें या कुछ देर सुकून से साँस लें।' : 'Check in with your mood, spot patterns in your stress, or take a quiet moment to breathe.'}
+                    </p>
+                    <div className="mt-7 grid sm:flex gap-3">
+                        <Link className="nav-cta min-h-12" to="/checkin"><Activity size={19}/>{hi ? 'चेक-इन करें' : 'Start a check-in'}</Link>
+                        <Link className="nav-item bg-surface border border-border rounded-xl inline-flex items-center justify-center gap-2 text-sm font-bold px-5 min-h-12" to="/zenquest">
+                            {hi ? 'शांत होने का अभ्यास करें' : 'Try a calming activity'} <ArrowRight size={17}/>
+                        </Link>
+                    </div>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {/* Bento 1: Empathetic AI Companion */}
-                    <Link 
-                        to="/chat" 
-                        className="bg-surface border border-border rounded-3xl p-7 hover:border-accent/40 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md cursor-pointer block"
-                    >
-                        <div>
-                            <h3 className="text-xl font-bold text-text-primary mb-2.5 group-hover:text-accent transition-colors">
-                                Empathetic AI Companion
-                            </h3>
-                            <p className="text-text-secondary text-sm leading-relaxed mb-6">
-                                Speak your mind freely 24/7. MindPulse AI uses compassion and gentle cognitive-behavioral reflections in both English and Hindi to help untangle difficult moments.
-                            </p>
-                        </div>
-                        <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
-                            <span>Open Dedicated Chat Space</span>
-                        </div>
-                    </Link>
-
-                    {/* Bento 2: 30-Second Daily Check-in */}
-                    <Link 
-                        to="/checkin" 
-                        className="bg-surface border border-border rounded-3xl p-7 hover:border-accent/40 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md cursor-pointer block"
-                    >
-                        <div>
-                            <h3 className="text-xl font-bold text-text-primary mb-2.5 group-hover:text-accent transition-colors">
-                                30-Second Daily Check-in
-                            </h3>
-                            <p className="text-text-secondary text-sm leading-relaxed mb-6">
-                                Log your mood, perceived stress, anxiety levels, sleep quality, and lifestyle triggers in under half a minute. Build consistent self-awareness effortlessly.
-                            </p>
-                        </div>
-                        <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
-                            <span>Start Today's Check-in</span>
-                        </div>
-                    </Link>
-
-                    {/* Bento 3: Standardized Screenings */}
-                    <Link 
-                        to="/assessments" 
-                        className="bg-surface border border-border rounded-3xl p-7 hover:border-accent/40 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md cursor-pointer block"
-                    >
-                        <div>
-                            <h3 className="text-xl font-bold text-text-primary mb-2.5 group-hover:text-accent transition-colors">
-                                5 Validated Screenings
-                            </h3>
-                            <p className="text-text-secondary text-sm leading-relaxed mb-6">
-                                Baseline and track your mental wellbeing using PSS-10, GAD-7, DASS-21, PHQ-9, and WHO-5 psychological instruments with private scoring.
-                            </p>
-                        </div>
-                        <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
-                            <span>Explore Clinical Scales</span>
-                        </div>
-                    </Link>
-
-                    {/* Bento 4: ZenQuest & Grounding Games */}
-                    <Link 
-                        to="/zenquest" 
-                        className="bg-surface border border-border rounded-3xl p-7 hover:border-accent/40 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md cursor-pointer block"
-                    >
-                        <div>
-                            <h3 className="text-xl font-bold text-text-primary mb-2.5 group-hover:text-accent transition-colors">
-                                ZenQuest Sensory Grounding
-                            </h3>
-                            <p className="text-text-secondary text-sm leading-relaxed mb-6">
-                                Defuse tactile anxiety with interactive bubble pop, 5-4-3-2-1 sensory grounding, and the dissolving Worry Box to bring your nervous system back to baseline.
-                            </p>
-                        </div>
-                        <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
-                            <span>Open Zen Grounding Games</span>
-                        </div>
-                    </Link>
-
-                    {/* Bento 5: Longitudinal Analytics Engine */}
-                    <Link 
-                        to="/dashboard" 
-                        className="bg-surface border border-border rounded-3xl p-7 hover:border-accent/40 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md cursor-pointer block"
-                    >
-                        <div>
-                            <h3 className="text-xl font-bold text-text-primary mb-2.5 group-hover:text-accent transition-colors">
-                                Longitudinal Insights Engine
-                            </h3>
-                            <p className="text-text-secondary text-sm leading-relaxed mb-6">
-                                Powered by Python statistical analytics, observe how sleep correlates with your stress, pinpoint recurring triggers, and review comprehensive trajectory reports.
-                            </p>
-                        </div>
-                        <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
-                            <span>View Analytics & Trends</span>
-                        </div>
-                    </Link>
-
-                    {/* Bento 6: Verified Professional Support */}
-                    <Link 
-                        to="/experts" 
-                        className="bg-surface border border-border rounded-3xl p-7 hover:border-accent/40 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md cursor-pointer block"
-                    >
-                        <div>
-                            <h3 className="text-xl font-bold text-text-primary mb-2.5 group-hover:text-accent transition-colors">
-                                Top Mental Health Experts
-                            </h3>
-                            <p className="text-text-secondary text-sm leading-relaxed mb-6">
-                                When you need deeper personal care, connect directly with verified psychologists, counselors, and psychiatrists across India with direct booking channels.
-                            </p>
-                        </div>
-                        <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
-                            <span>Browse Professional Directory</span>
-                        </div>
+                <div className="relative">
+                    <img className="w-full h-48 sm:h-80 lg:h-[430px] rounded-[2rem] object-cover" src={homeHeroImage} alt="" fetchPriority="high"/>
+                    <Link to="/chat" className="absolute bottom-4 inset-x-4 flex items-center gap-3 p-3 sm:p-4 bg-surface rounded-2xl shadow-lg group">
+                        <span className="rounded-xl bg-[#22594f] text-white p-3"><MessageCircle size={21}/></span>
+                        <span className="font-bold text-sm sm:text-base">{hi ? 'एआई से बात करें' : 'Talk to the AI companion'}</span>
+                        <ArrowRight className="ml-auto group-hover:translate-x-1 transition-transform" size={19}/>
                     </Link>
                 </div>
             </section>
-
-            {/* ========================================================= */}
-            {/* SECTION C: HOW MINDPULSE WORKS (4-STEP PROCESS)          */}
-            {/* ========================================================= */}
-            <section className="py-20 px-4 sm:px-6 bg-surface/50 border-y border-border/80">
-                <div className="max-w-7xl mx-auto">
-                    <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-                        <span className="px-3.5 py-1 rounded-full bg-accent/10 text-accent font-bold text-xs uppercase tracking-wider">
-                            Simple & Sustainable
-                        </span>
-                        <h2 className="text-3xl sm:text-4xl font-extrabold text-text-primary tracking-tight">
-                            How MindPulse Works
-                        </h2>
-                        <p className="text-text-secondary text-base sm:text-lg">
-                            A clear, pressure-free path to understanding your psychological patterns and building everyday emotional resilience.
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
-                        {[
-                            {
-                                step: '01',
-                                title: t('about.steps.s1.title') || 'Assess',
-                                desc: t('about.steps.s1.desc') || 'Take validated screenings to baseline your current stress, anxiety, or mood states.'
-                            },
-                            {
-                                step: '02',
-                                title: t('about.steps.s2.title') || 'Track',
-                                desc: t('about.steps.s2.desc') || 'Log quick daily check-ins to monitor mood, energy levels, and sleep quality.'
-                            },
-                            {
-                                step: '03',
-                                title: t('about.steps.s3.title') || 'Understand',
-                                desc: t('about.steps.s3.desc') || 'View long-term trends and AI-driven insights to uncover key stress triggers.'
-                            },
-                            {
-                                step: '04',
-                                title: t('about.steps.s4.title') || 'Build Resilience',
-                                desc: t('about.steps.s4.desc') || 'Practice guided grounding exercises and zen tools to cultivate lasting inner calm.'
-                            }
-                        ].map((item) => (
-                            <div key={item.step} className="bg-surface border border-border rounded-2xl p-6 text-center relative group hover:border-accent/50 transition-all">
-                                <div className="text-5xl font-black text-text-secondary/15 mb-3 select-none">
-                                    {item.step}
-                                </div>
-                                <h3 className="text-lg font-bold text-text-primary mb-2">
-                                    {item.title}
-                                </h3>
-                                <p className="text-text-secondary text-sm leading-relaxed">
-                                    {item.desc}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
+            <section className="max-w-7xl mx-auto px-5 sm:px-8 pb-12">
+                <h2 className="font-bold text-2xl mb-5">{hi ? 'और विकल्प' : 'Explore MindPulse'}</h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {destinations.map(([path, Icon, label, description]) => (
+                        <Link key={path} to={path} className="group p-5 bg-surface border border-border hover:border-accent rounded-2xl transition-colors">
+                            <div className="flex items-center gap-3 font-bold"><Icon className="text-[var(--nav-ink)]" size={21}/>{label}<ArrowRight className="ml-auto opacity-50 group-hover:opacity-100" size={17}/></div>
+                            <p className="text-sm text-text-secondary mt-2">{description}</p>
+                        </Link>
+                    ))}
                 </div>
             </section>
 
@@ -433,7 +212,11 @@ const Home = () => {
                             </div>
 
                             <button
-                                onClick={() => setIsAuthModalOpen(true)}
+                                aria-label={'Take ' + item.id + ' assessment'}
+                                onClick={() => {
+                                    navigate('/dashboard?assessment=' + item.id);
+                                    if (!user) openAuth();
+                                }}
                                 className="w-full py-3 px-4 rounded-xl bg-bg border border-border hover:border-accent text-text-primary font-semibold text-sm transition-all hover:bg-surface flex items-center justify-center"
                             >
                                 <span>Take Assessment</span>
@@ -505,9 +288,9 @@ const Home = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     
                     <div className="bg-surface border border-border rounded-3xl p-7 text-center">
-                        <h3 className="font-bold text-text-primary text-base mb-2">Private & Confidential</h3>
+                        <h3 className="font-bold text-text-primary text-base mb-2">Your privacy</h3>
                         <p className="text-text-secondary text-sm leading-relaxed">
-                            Your self-assessments, mood logs, and conversations are encrypted and never sold or shared.
+                            <Link to="/privacy-policy" className="underline">Read how MindPulse handles your information.</Link>
                         </p>
                     </div>
 
@@ -601,14 +384,14 @@ const Home = () => {
                             Take Your First Breath Towards Inner Peace
                         </h2>
                         <p className="text-white/85 text-base sm:text-lg leading-relaxed">
-                            Join thousands who use MindPulse every day to check in with their feelings, reflect with AI, and track emotional resilience over time.
+                            Use your dashboard to review past check-ins and see how your mood changes over time.
                         </p>
                         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
                             <button
-                                onClick={() => setIsAuthModalOpen(true)}
+                                onClick={() => user ? navigate('/dashboard') : openAuth('register')}
                                 className="w-full sm:w-auto inline-flex items-center justify-center bg-white text-accent px-8 py-4 rounded-2xl font-bold transition-all hover:bg-white/95 shadow-lg active:scale-[0.98] text-base"
                             >
-                                {t('home.cta')}
+                                {user ? t('navbar.dashboard') : t('navbar.getStarted')}
                             </button>
                             <Link
                                 to="/about"

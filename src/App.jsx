@@ -1,8 +1,9 @@
-import React from 'react';
+import { useLayoutEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AuthProvider } from './context/AuthProvider';
 import { useAuth } from './context/AuthContext';
 import { ThemeProvider as UIThemeProvider } from './context/ThemeProvider';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, ScrollRestoration, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 // Layout & Global Components
@@ -49,7 +50,7 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!user) {
-    return <Navigate to="/" replace />;
+    return <EntryPage login />;
   }
 
   return children;
@@ -80,13 +81,36 @@ const AdminProtectedRoute = ({ children }) => {
   return children;
 };
 
+function EntryPage({ login = false }) {
+  const { openAuth } = useAuth();
+  const { t, i18n } = useTranslation();
+  const hi = i18n.language.startsWith('hi');
+  return <section className="min-h-[75vh] pt-32 pb-12 px-5 grid place-items-center text-center">
+    <div className="bg-surface rounded-3xl border border-border p-8 max-w-lg">
+      <h1 className="text-3xl font-bold">{login ? (hi ? 'जारी रखने के लिए लॉगिन करें' : 'Sign in to continue') : (hi ? 'पेज नहीं मिला' : 'Page not found')}</h1>
+      <p className="my-5 text-text-secondary">{login
+        ? (hi ? 'लॉगिन करते ही आपका चुना हुआ पेज खुलेगा।' : 'Your selected page will open as soon as you sign in.')
+        : (hi ? 'इस लिंक की जाँच करें या होम पर जाएँ।' : 'Check the link or choose a destination below.')}</p>
+      <div className="flex flex-wrap gap-5 justify-center items-center">
+        {login && <button className="nav-cta" onClick={() => openAuth()}>{t('auth.signIn')}</button>}
+        <Link className="underline" to="/">{t('navbar.home')}</Link>
+        <Link className="underline" to="/assessments">{t('navbar.assessments')}</Link>
+      </div>
+    </div>
+  </section>;
+}
+
 const AppContent = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const { authMode } = useAuth();
+  useLayoutEffect(() => {
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [pathname]);
   const focused = pathname.startsWith('/dashboard') || ['/chat', '/checkin', '/zenquest'].includes(pathname);
   return (
-    <div className="min-h-screen flex flex-col bg-bg text-text-primary transition-colors duration-300">
+    <div className="app-shell min-h-screen flex flex-col bg-bg text-text-primary transition-colors duration-300">
       <Navbar key={pathname} />
-      <div className="flex-grow">
+      <main id="main" tabIndex={-1} className="flex-grow outline-none">
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Home />} />
@@ -118,7 +142,7 @@ const AppContent = () => {
             path="/dashboard" 
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <Dashboard key={search} />
               </ProtectedRoute>
             } 
           />
@@ -132,20 +156,20 @@ const AppContent = () => {
           />
           
           {/* Fallback — exclude /admin paths so they don't get caught here */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<EntryPage />} />
         </Routes>
-      </div>
+      </main>
       <Footer />
-      {!focused && <CustomerService />}
-      <AuthModal />
+      {!focused && <CustomerService key={`support-${pathname}`} />}
+      {authMode && <AuthModal key={authMode} />}
     </div>
   );
 };
 
-function App() {
+function Layout() {
   return (
     <HelmetProvider>
-      <Router>
+      <ScrollRestoration />
         <UIThemeProvider>
           <AuthProvider>
             <Routes>
@@ -168,9 +192,13 @@ function App() {
             </Routes>
           </AuthProvider>
         </UIThemeProvider>
-      </Router>
+
     </HelmetProvider>
   );
 }
 
-export default App;
+const router = createBrowserRouter([{ path: '*', element: <Layout /> }]);
+
+export default function App() {
+  return <RouterProvider router={router} />;
+}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Heart, Sparkles, PhoneCall } from 'lucide-react';
+import { Heart, Sparkles, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ThemeToggle from './ThemeToggle';
@@ -17,7 +17,7 @@ const Footer = () => {
                         <span>Need urgent emotional help? Call Tele-MANAS (14416) or Vandrevala Foundation (9999 666 555) for free 24/7 crisis support.</span>
                     </div>
                     <Link to="/contact" className="text-accent font-bold hover:underline shrink-0 text-xs">
-                        Emergency Contacts &rarr;
+                        Contact MindPulse &rarr;
                     </Link>
                 </div>
 
@@ -34,10 +34,6 @@ const Footer = () => {
                         <p className="text-text-secondary text-sm leading-relaxed max-w-sm">
                             {t('footer.brandDesc')}
                         </p>
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs font-semibold">
-                            <ShieldCheck size={14} className="shrink-0" />
-                            <span>{t('footer.encrypted')}</span>
-                        </div>
                     </div>
 
                     {/* Platform Links */}

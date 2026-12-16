@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Search, Clock, Calendar } from 'lucide-react';
 import { blogArticles } from '../data/blogData';
 import { useTranslation } from 'react-i18next';
@@ -11,8 +11,13 @@ const categories = ['All', 'Stress', 'Anxiety', 'Sleep', 'Student Wellness', 'Se
 
 const Blog = () => {
     const { t } = useTranslation();
-    const [searchQuery, setSearchQuery] = useState('');
-    const [activeCategory, setActiveCategory] = useState('All');
+    const { state } = useLocation();
+    const navigate = useNavigate();
+    // Keep searches in the history entry so they stay out of URLs and server logs.
+    const { searchQuery = '', activeCategory = 'All' } = state || {};
+    const updateFilters = filters => navigate('/blog', {
+        state: { ...state, ...filters }, replace: true, preventScrollReset: true
+    });
 
     const filteredArticles = blogArticles.filter(article => {
         const matchesCategory = activeCategory === 'All' || article.category === activeCategory;
@@ -56,7 +61,7 @@ const Blog = () => {
                             type="text"
                             placeholder={t('blog.search')}
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onChange={(e) => updateFilters({ searchQuery: e.target.value })}
                             className="w-full pl-12 pr-4 py-3 bg-surface border border-border rounded-xl focus:outline-none focus:border-accent text-text-primary"
                         />
                     </div>
@@ -65,7 +70,7 @@ const Blog = () => {
                         {categories.map(cat => (
                             <button
                                 key={cat}
-                                onClick={() => setActiveCategory(cat)}
+                                aria-pressed={activeCategory === cat} onClick={() => updateFilters({ activeCategory: cat })}
                                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                                     activeCategory === cat 
                                         ? 'bg-accent text-white border-accent' 
@@ -81,7 +86,7 @@ const Blog = () => {
                 {/* Featured Article */}
                 {searchQuery === '' && activeCategory === 'All' && (
                     <div className="mb-16">
-                        <Link to={`/blog/${featuredArticle.slug}`} className="block group">
+                        <Link state={state} to={`/blog/${featuredArticle.slug}`} className="block group">
                             <div className="bg-surface border border-border rounded-2xl overflow-hidden flex flex-col md:flex-row hover:border-accent/50 transition-colors">
                                 <div className="md:w-1/2 bg-accent/10 p-8 flex items-center justify-center min-h-[250px]">
                                     {/* Placeholder for featured image */}
@@ -116,7 +121,7 @@ const Blog = () => {
                             transition={{ delay: i * 0.1 }}
                             key={article.id}
                         >
-                            <Link to={`/blog/${article.slug}`} className="block bg-surface border border-border rounded-2xl p-6 h-full hover:border-accent/50 transition-colors group flex flex-col">
+                            <Link state={state} to={`/blog/${article.slug}`} className="block bg-surface border border-border rounded-2xl p-6 h-full hover:border-accent/50 transition-colors group flex flex-col">
                                 <span className="text-accent font-bold text-xs uppercase tracking-widest mb-3 block">
                                     {article.category}
                                 </span>

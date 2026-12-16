@@ -1,728 +1,157 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { 
-    Menu, X, Globe, ChevronDown, ArrowRight 
-} from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    Activity, ArrowRight, BookOpen, ChartNoAxesCombined, Check, ChevronDown, ChevronRight,
+    CircleHelp, ClipboardList, Globe, HeartHandshake, House, Info, LayoutDashboard,
+    Leaf, LogOut, Mail, Menu, MessageCircle, Newspaper, X
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import ThemeToggle from './ThemeToggle';
+import Modal from './Modal';
 
-const Navbar = () => {
-    const { user, logout, setIsAuthModalOpen } = useAuth();
-    const location = useLocation();
+function Destinations({ items, close }) {
+    return items.map(([path, label, Icon]) => (
+        <NavLink key={path} to={path} end={path !== '/blog'} onClick={close}
+            className="nav-item flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold">
+            <Icon size={18} aria-hidden="true" />{label}
+            <ChevronRight className="ml-auto opacity-50" size={15} aria-hidden="true" />
+        </NavLink>
+    ));
+}
+
+export default function Navbar() {
+    const { user, logout, openAuth, loading } = useAuth();
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
     const { t, i18n } = useTranslation();
+    const hi = i18n.language.startsWith('hi');
+    const [open, setOpen] = useState(null);
+    const header = useRef(null);
+    const close = () => setOpen(null);
+    const toggle = id => setOpen(current => current === id ? null : id);
+    const signOut = () => { close(); logout(); navigate('/', { replace: true }); };
 
-    // Active dropdown state: 'explore' | 'resources' | 'platform' | 'profile' | 'lang' | null
-    const [activeDropdown, setActiveDropdown] = useState(null);
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [mobileExpanded, setMobileExpanded] = useState({ explore: true, resources: false, platform: false });
-
-    const navRef = useRef(null);
-    const hoverTimeoutRef = useRef(null);
-
-    const handleMouseEnter = (name) => {
-        if (hoverTimeoutRef.current) {
-            clearTimeout(hoverTimeoutRef.current);
-            hoverTimeoutRef.current = null;
-        }
-        setActiveDropdown(name);
-    };
-
-    const handleMouseLeave = () => {
-        if (hoverTimeoutRef.current) {
-            clearTimeout(hoverTimeoutRef.current);
-        }
-        hoverTimeoutRef.current = setTimeout(() => {
-            setActiveDropdown(null);
-        }, 180);
-    };
-
-    const handleDirectItemEnter = () => {
-        if (hoverTimeoutRef.current) {
-            clearTimeout(hoverTimeoutRef.current);
-            hoverTimeoutRef.current = null;
-        }
-        setActiveDropdown(null);
-    };
-
-    // Cleanup hover timer on unmount
     useEffect(() => {
-        return () => {
-            if (hoverTimeoutRef.current) {
-                clearTimeout(hoverTimeoutRef.current);
+        document.documentElement.lang = hi ? 'hi' : 'en';
+    }, [hi]);
+
+    useEffect(() => {
+        if (!open) return;
+        const outside = event => {
+            if (!header.current?.contains(event.target)) setOpen(null);
+        };
+        const escape = event => {
+            if (event.key === 'Escape' && open !== 'mobile') {
+                header.current?.querySelector('[aria-expanded="true"]')?.focus();
+                setOpen(null);
             }
         };
-    }, []);
-
-    // Close dropdowns when clicking outside or pressing Escape
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (navRef.current && !navRef.current.contains(event.target)) {
-                setActiveDropdown(null);
-            }
-        };
-
-        const handleKeyDown = (event) => {
-            if (event.key === 'Escape') {
-                setActiveDropdown(null);
-                setIsMobileMenuOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
-
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const resize = () => setOpen(null);
+        desktop.addEventListener('change', resize);
+        document.addEventListener('pointerdown', outside);
+        document.addEventListener('focusin', outside);
+        document.addEventListener('keydown', escape);
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
+            desktop.removeEventListener('change', resize);
+            document.removeEventListener('pointerdown', outside);
+            document.removeEventListener('focusin', outside);
+            document.removeEventListener('keydown', escape);
         };
-    }, []);
+    }, [open]);
 
-    // Prevent body scroll when mobile menu is open
-    useEffect(() => {
-        if (isMobileMenuOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-        }
-        return () => {
-            document.body.style.overflow = '';
-        };
-    }, [isMobileMenuOpen]);
-
-    // Hide navbar on auth reset pages
-    if (location.pathname.startsWith('/reset-password') || location.pathname === '/forgot-password') {
-        return null;
-    }
-
-    const toggleDropdown = (name) => {
-        setActiveDropdown(prev => (prev === name ? null : name));
-    };
-
-    const toggleLanguage = (lang) => {
-        i18n.changeLanguage(lang);
-        setActiveDropdown(null);
-    };
-
-    const toggleMobileSection = (section) => {
-        setMobileExpanded(prev => ({ ...prev, [section]: !prev[section] }));
-    };
-
-    // Navigation Structure
-    const exploreItems = [
-        {
-            title: 'AI Wellness Chat',
-            desc: 'Real-time conversational empathy with voice mode',
-            href: '/chat',
-            badge: 'Live AI'
-        },
-        {
-            title: 'Daily Check-in',
-            desc: 'Track mood, stress triggers, sleep & energy levels',
-            href: '/checkin',
-            badge: 'Daily'
-        },
-        {
-            title: 'ZenQuest Activities',
-            desc: 'Sensory grounding, Worry Box & soothing games',
-            href: '/zenquest'
-        },
-        {
-            title: 'Standardized Screenings',
-            desc: 'Validated mental health screening assessments (PHQ-9, PSS-10)',
-            href: '/assessments'
-        }
+    const home = ['/', t('navbar.home'), House];
+    const dashboard = ['/dashboard', t('navbar.dashboard'), LayoutDashboard];
+    const report = ['/dashboard/analysis', hi ? 'पूरी रिपोर्ट' : 'Full report', ChartNoAxesCombined];
+    const tools = [
+        ['/checkin', hi ? 'चेक-इन' : 'Check-in', Activity],
+        ['/chat', hi ? 'एआई चैट' : 'AI Chat', MessageCircle],
+        ['/assessments', t('navbar.assessments'), ClipboardList]
     ];
-
-    const resourceItems = [
-        {
-            title: 'Wellness Library',
-            desc: 'Guided routines, breathing exercises, calming nutrition',
-            href: '/resources'
-        },
-        {
-            title: 'MindPulse Journal',
-            desc: 'Evidence-based articles and self-care strategies',
-            href: '/blog'
-        },
-        {
-            title: 'Verified Experts',
-            desc: 'Connect with top mental health specialists across India',
-            href: '/experts',
-            badge: 'India-Wide'
-        }
+    const primary = [user ? dashboard : home, ...tools];
+    const explore = [
+        ['/zenquest', 'ZenQuest', Leaf],
+        ['/resources', t('navbar.resources'), BookOpen],
+        ['/blog', t('navbar.blog'), Newspaper],
+        ['/experts', t('navbar.experts'), HeartHandshake],
+        ['/about', t('navbar.about'), Info],
+        ['/faq', hi ? 'आम सवाल' : 'FAQ', CircleHelp],
+        ['/contact', t('navbar.contact'), Mail]
     ];
+    const moreLabel = hi ? 'और' : 'More';
+    const inExplore = explore.some(([path]) => pathname === path || pathname.startsWith(path + '/'));
+    const menuLabel = hi ? 'मेन्यू' : 'Menu';
+    const authButtons = <>
+        <button className="nav-item rounded-xl px-3 py-2.5 text-sm font-semibold" onClick={() => { close(); openAuth(); }}>{t('navbar.login')}</button>
+        <button className="nav-cta" onClick={() => { close(); openAuth('register'); }}>{t('navbar.getStarted')} <ArrowRight size={16}/></button>
+    </>;
+    const exit = <button onClick={signOut} className="nav-item flex w-full items-center gap-3 p-3 rounded-xl text-sm font-semibold">
+        <LogOut size={18}/>{t('navbar.signOut')}
+    </button>;
 
-    const platformItems = [
-        {
-            title: 'About MindPulse',
-            desc: 'Our mission, clinical approach, and philosophy',
-            href: '/about'
-        },
-        {
-            title: 'Frequently Asked',
-            desc: 'Answers about security, data privacy & assessments',
-            href: '/faq'
-        },
-        {
-            title: 'Get in Touch',
-            desc: '24/7 customer priority support and inquiry form',
-            href: '/contact'
-        }
-    ];
-
-    return (
-        <nav 
-            ref={navRef}
-            className="fixed w-full top-0 z-50 bg-surface/90 backdrop-blur-md border-b border-border/80 transition-colors"
-            role="navigation"
-            aria-label="Main Navigation"
-        >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-                
-                {/* Brand / Logo */}
-                <div className="flex items-center gap-8">
-                    <Link 
-                        to={user ? "/dashboard" : "/"} 
-                        onMouseEnter={handleDirectItemEnter}
-                        className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-accent rounded-xl"
-                        aria-label="MindPulse Home"
-                    >
-                        <div className="w-10 h-10 rounded-2xl bg-accent text-white flex items-center justify-center font-extrabold text-xl shadow-md group-hover:scale-105 transition-transform duration-200">
-                            M
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="font-extrabold text-xl tracking-tight text-text-primary flex items-center gap-1.5">
-                                MindPulse
-                                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse inline-block"></span>
-                            </span>
-                            <span className="text-[11px] font-semibold text-text-secondary uppercase tracking-widest -mt-1">
-                                Wellness
-                            </span>
-                        </div>
-                    </Link>
-
-                    {/* Desktop Navigation Links */}
-                    <div className="hidden lg:flex items-center gap-1">
-                        
-                        {/* Explore Dropdown */}
-                        <div 
-                            className="relative group"
-                            onMouseEnter={() => handleMouseEnter('explore')}
-                            onMouseLeave={handleMouseLeave}
-                        >
-                            <button
-                                onClick={() => toggleDropdown('explore')}
-                                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 group-hover:bg-accent/10 group-hover:text-accent ${
-                                    activeDropdown === 'explore' 
-                                        ? 'bg-accent/10 text-accent' 
-                                        : 'text-text-secondary hover:text-text-primary hover:bg-surface-subtle'
-                                }`}
-                                aria-expanded={activeDropdown === 'explore'}
-                                aria-haspopup="true"
-                            >
-                                <span>Explore</span>
-                                <ChevronDown size={15} className={`transition-transform duration-200 group-hover:rotate-180 ${activeDropdown === 'explore' ? 'rotate-180' : ''}`} />
-                            </button>
-
-                            <div
-                                className={`absolute left-0 mt-3 w-80 bg-surface rounded-2xl border border-border shadow-wysa p-2.5 z-50 transition-all duration-200 ease-out before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] ${
-                                    activeDropdown === 'explore' 
-                                        ? 'opacity-100 visible translate-y-0 pointer-events-auto' 
-                                        : 'opacity-0 invisible pointer-events-none translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto'
-                                }`}
-                            >
-                                <div className="text-[11px] font-bold text-text-secondary px-3 py-1.5 uppercase tracking-wider">
-                                    Interactive Wellness
-                                </div>
-                                <div className="space-y-0.5">
-                                    {exploreItems.map((item) => (
-                                        <Link
-                                            key={item.title}
-                                            to={item.href}
-                                            onClick={(e) => {
-                                                if (item.action) {
-                                                    e.preventDefault();
-                                                    item.action();
-                                                }
-                                                setActiveDropdown(null);
-                                            }}
-                                            className="p-2.5 px-3 rounded-xl hover:bg-surface-subtle transition-colors group/item block"
-                                        >
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-bold text-sm text-text-primary group-hover/item:text-accent transition-colors">
-                                                    {item.title}
-                                                </span>
-                                                {item.badge && (
-                                                    <span className="text-[10px] font-bold bg-accent/10 text-accent px-2 py-0.5 rounded-full">
-                                                        {item.badge}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <p className="text-xs text-text-secondary line-clamp-1 mt-0.5 font-normal">
-                                                {item.desc}
-                                            </p>
-                                        </Link>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Assessments Direct Link */}
-                        <NavLink
-                            to="/assessments"
-                            onMouseEnter={handleDirectItemEnter}
-                            className={({ isActive }) =>
-                                `px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                                    isActive ? 'text-accent bg-accent/10' : 'text-text-secondary hover:text-text-primary hover:bg-surface-subtle'
-                                }`
-                            }
-                        >
-                            {t('navbar.assessments')}
-                        </NavLink>
-
-                        {/* Resources Dropdown */}
-                        <div 
-                            className="relative group"
-                            onMouseEnter={() => handleMouseEnter('resources')}
-                            onMouseLeave={handleMouseLeave}
-                        >
-                            <button
-                                onClick={() => toggleDropdown('resources')}
-                                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 group-hover:bg-accent/10 group-hover:text-accent ${
-                                    activeDropdown === 'resources' 
-                                        ? 'bg-accent/10 text-accent' 
-                                        : 'text-text-secondary hover:text-text-primary hover:bg-surface-subtle'
-                                }`}
-                                aria-expanded={activeDropdown === 'resources'}
-                                aria-haspopup="true"
-                            >
-                                <span>{t('navbar.resources')}</span>
-                                <ChevronDown size={15} className={`transition-transform duration-200 group-hover:rotate-180 ${activeDropdown === 'resources' ? 'rotate-180' : ''}`} />
-                            </button>
-
-                            <div
-                                className={`absolute left-0 mt-3 w-80 bg-surface rounded-2xl border border-border shadow-wysa p-2.5 z-50 transition-all duration-200 ease-out before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] ${
-                                    activeDropdown === 'resources' 
-                                        ? 'opacity-100 visible translate-y-0 pointer-events-auto' 
-                                        : 'opacity-0 invisible pointer-events-none translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto'
-                                }`}
-                            >
-                                <div className="text-[11px] font-bold text-text-secondary px-3 py-1.5 uppercase tracking-wider">
-                                    Self-Care & Care Providers
-                                </div>
-                                <div className="space-y-0.5">
-                                    {resourceItems.map((item) => (
-                                        <Link
-                                            key={item.title}
-                                            to={item.href}
-                                            onClick={() => setActiveDropdown(null)}
-                                            className="p-2.5 px-3 rounded-xl hover:bg-surface-subtle transition-colors group/item block"
-                                        >
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-bold text-sm text-text-primary group-hover/item:text-accent transition-colors">
-                                                    {item.title}
-                                                </span>
-                                                {item.badge && (
-                                                    <span className="text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full">
-                                                        {item.badge}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <p className="text-xs text-text-secondary line-clamp-1 mt-0.5 font-normal">
-                                                {item.desc}
-                                            </p>
-                                        </Link>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Platform / About Dropdown */}
-                        <div 
-                            className="relative group"
-                            onMouseEnter={() => handleMouseEnter('platform')}
-                            onMouseLeave={handleMouseLeave}
-                        >
-                            <button
-                                onClick={() => toggleDropdown('platform')}
-                                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 group-hover:bg-accent/10 group-hover:text-accent ${
-                                    activeDropdown === 'platform' 
-                                        ? 'bg-accent/10 text-accent' 
-                                        : 'text-text-secondary hover:text-text-primary hover:bg-surface-subtle'
-                                }`}
-                                aria-expanded={activeDropdown === 'platform'}
-                                aria-haspopup="true"
-                            >
-                                <span>Platform</span>
-                                <ChevronDown size={15} className={`transition-transform duration-200 group-hover:rotate-180 ${activeDropdown === 'platform' ? 'rotate-180' : ''}`} />
-                            </button>
-
-                            <div
-                                className={`absolute left-0 mt-3 w-80 bg-surface rounded-2xl border border-border shadow-wysa p-2.5 z-50 transition-all duration-200 ease-out before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] ${
-                                    activeDropdown === 'platform' 
-                                        ? 'opacity-100 visible translate-y-0 pointer-events-auto' 
-                                        : 'opacity-0 invisible pointer-events-none translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto'
-                                }`}
-                            >
-                                <div className="text-[11px] font-bold text-text-secondary px-3 py-1.5 uppercase tracking-wider">
-                                    About MindPulse
-                                </div>
-                                <div className="space-y-0.5">
-                                    {platformItems.map((item) => (
-                                        <Link
-                                            key={item.title}
-                                            to={item.href}
-                                            onClick={() => setActiveDropdown(null)}
-                                            className="p-2.5 px-3 rounded-xl hover:bg-surface-subtle transition-colors group/item block"
-                                        >
-                                            <span className="font-bold text-sm text-text-primary group-hover/item:text-accent transition-colors block">
-                                                {item.title}
-                                            </span>
-                                            <p className="text-xs text-text-secondary line-clamp-1 mt-0.5 font-normal">
-                                                {item.desc}
-                                            </p>
-                                        </Link>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Logged in direct dashboard link */}
-                        {user && (
-                            <NavLink
-                                to="/dashboard"
-                                onMouseEnter={handleDirectItemEnter}
-                                className={({ isActive }) =>
-                                    `px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                                        isActive ? 'text-accent bg-accent/10' : 'text-text-secondary hover:text-text-primary hover:bg-surface-subtle'
-                                    }`
-                                }
-                            >
-                                {t('navbar.dashboard')}
-                            </NavLink>
-                        )}
-                    </div>
-                </div>
-
-                {/* Right Side Actions */}
-                <div className="flex items-center gap-2.5">
-                    
-                    {/* Language Switcher */}
-                    <div 
-                        className="relative group"
-                        onMouseEnter={() => handleMouseEnter('lang')}
-                        onMouseLeave={handleMouseLeave}
-                    >
-                        <button
-                            onClick={() => toggleDropdown('lang')}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-text-secondary hover:text-text-primary hover:bg-surface-subtle group-hover:bg-surface-subtle group-hover:text-text-primary font-semibold text-xs border border-border/80 transition-colors"
-                            aria-label="Language selection"
-                            aria-expanded={activeDropdown === 'lang'}
-                        >
-                            <Globe size={15} />
-                            <span>{i18n.language === 'hi' ? 'हिन्दी' : 'EN'}</span>
+    return <header ref={header} className="fixed inset-x-0 top-0 z-50">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:p-4 focus:bg-surface">{hi ? 'मुख्य भाग पर जाएँ' : 'Skip to content'}</a>
+        <div className="bg-surface/95 backdrop-blur-lg border-b border-border">
+            <div className="max-w-7xl mx-auto h-16 lg:h-[76px] px-4 sm:px-6 flex items-center justify-between gap-2">
+                <Link to="/" onClick={close} aria-label="MindPulse Home" className="flex items-center gap-2 font-extrabold text-lg sm:text-xl tracking-tight">
+                    <span className="grid place-items-center size-9 sm:size-10 bg-[#bb431b] rounded-[14px] text-white"><Activity size={24} strokeWidth={2.5}/></span>
+                    MindPulse
+                </Link>
+                <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-0.5 xl:gap-2">
+                    {primary.map(([path, label]) => <NavLink key={path} to={path} onClick={close}
+                        className="nav-item px-3 py-2.5 rounded-xl text-sm font-semibold">{label}</NavLink>)}
+                    <div className="relative" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget) && open === 'more') close(); }}>
+                        <button className="nav-item flex items-center gap-1.5 px-3 py-2.5 rounded-xl font-semibold text-sm" aria-expanded={open === 'more'}
+                            data-active={inExplore} onClick={() => toggle('more')}>
+                            {hi ? 'खोजें' : 'Explore'} <ChevronDown size={15}/>
                         </button>
-
-                        <div
-                            className={`absolute right-0 mt-2 w-36 bg-surface rounded-xl border border-border shadow-wysa p-1.5 z-50 transition-all duration-200 ease-out before:absolute before:-top-2 before:left-0 before:right-0 before:h-2 before:content-[''] ${
-                                activeDropdown === 'lang' 
-                                    ? 'opacity-100 visible translate-y-0 pointer-events-auto' 
-                                    : 'opacity-0 invisible pointer-events-none translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto'
-                            }`}
-                        >
-                            <button
-                                onClick={() => toggleLanguage('en')}
-                                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
-                                    i18n.language === 'en' ? 'bg-accent/10 text-accent' : 'text-text-primary hover:bg-surface-subtle'
-                                }`}
-                            >
-                                <span>English</span>
-                                {i18n.language === 'en' && <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>}
-                            </button>
-                            <button
-                                onClick={() => toggleLanguage('hi')}
-                                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
-                                    i18n.language === 'hi' ? 'bg-accent/10 text-accent' : 'text-text-primary hover:bg-surface-subtle'
-                                }`}
-                            >
-                                <span>हिन्दी</span>
-                                {i18n.language === 'hi' && <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>}
-                            </button>
-                        </div>
+                        {open === 'more' && <div className="nav-popover left-0">
+                            <Destinations items={explore} close={close} />
+                        </div>}
                     </div>
-
-                    {/* User Authentication Actions */}
-                    <div className="hidden sm:block">
-                        {user ? (
-                            <div 
-                                className="relative group"
-                                onMouseEnter={() => handleMouseEnter('profile')}
-                                onMouseLeave={handleMouseLeave}
-                            >
-                                <button
-                                    onClick={() => toggleDropdown('profile')}
-                                    className="flex items-center gap-2.5 p-1.5 pr-3.5 bg-surface-subtle hover:bg-surface group-hover:bg-surface border border-border rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-accent"
-                                    aria-expanded={activeDropdown === 'profile'}
-                                    aria-haspopup="true"
-                                >
-                                    <div className="w-8 h-8 rounded-full bg-accent text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                                        {user.name ? user.name[0].toUpperCase() : 'U'}
-                                    </div>
-                                    <span className="text-sm font-semibold text-text-primary max-w-[100px] truncate">
-                                        {user.name?.split(' ')[0]}
-                                    </span>
-                                    <ChevronDown size={14} className={`text-text-secondary transition-transform group-hover:rotate-180 ${activeDropdown === 'profile' ? 'rotate-180' : ''}`} />
-                                </button>
-
-                                <div
-                                    className={`absolute right-0 mt-3 w-64 bg-surface rounded-2xl border border-border shadow-wysa p-3 z-50 transition-all duration-200 ease-out before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] ${
-                                        activeDropdown === 'profile' 
-                                            ? 'opacity-100 visible translate-y-0 pointer-events-auto' 
-                                            : 'opacity-0 invisible pointer-events-none translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto'
-                                    }`}
-                                >
-                                    <div className="px-3 py-2.5 border-b border-border mb-2">
-                                        <p className="text-xs text-text-secondary uppercase tracking-wider font-bold">Logged In As</p>
-                                        <p className="text-sm font-bold text-text-primary truncate mt-0.5">{user.name}</p>
-                                        <p className="text-xs text-text-secondary truncate">{user.email}</p>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <Link
-                                            to="/dashboard"
-                                            onClick={() => setActiveDropdown(null)}
-                                            className="block px-3 py-2 rounded-xl text-sm font-medium text-text-primary hover:bg-surface-subtle hover:text-accent transition-colors"
-                                        >
-                                            <span>{t('navbar.dashboard')}</span>
-                                        </Link>
-                                        <Link
-                                            to="/dashboard/analysis"
-                                            onClick={() => setActiveDropdown(null)}
-                                            className="block px-3 py-2 rounded-xl text-sm font-medium text-text-primary hover:bg-surface-subtle hover:text-accent transition-colors"
-                                        >
-                                            <span>Full Data Analysis</span>
-                                        </Link>
-                                        <button
-                                            onClick={() => {
-                                                logout();
-                                                setActiveDropdown(null);
-                                            }}
-                                            className="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors mt-2 border-t border-border pt-2 cursor-pointer"
-                                        >
-                                            <span>{t('navbar.signOut')}</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2" onMouseEnter={handleDirectItemEnter}>
-                                <button
-                                    onClick={() => setIsAuthModalOpen(true)}
-                                    className="px-4 py-2.5 text-sm font-semibold text-text-primary hover:text-accent transition-colors rounded-xl"
-                                >
-                                    {t('navbar.login')}
-                                </button>
-                                <button
-                                    onClick={() => setIsAuthModalOpen(true)}
-                                    className="px-5 py-2.5 text-sm font-semibold text-white bg-accent hover:bg-accent-hover rounded-full shadow-md shadow-accent/20 hover:shadow-lg hover:shadow-accent/30 transition-all flex items-center gap-1.5"
-                                >
-                                    <span>{t('navbar.getStarted')}</span>
-                                    <ArrowRight size={14} />
-                                </button>
-                            </div>
-                        )}
+                </nav>
+                <div className="flex items-center gap-1 sm:gap-2">
+                    <ThemeToggle compact className="hidden sm:flex" />
+                    <div className="relative" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget) && open === 'lang') close(); }}>
+                        <button className="nav-item flex items-center gap-1.5 rounded-xl px-2 min-h-10 text-sm font-semibold" aria-label={t('navbar.language')} aria-expanded={open === 'lang'} onClick={() => toggle('lang')}>
+                            <Globe size={17}/>{hi ? 'हिन्दी' : 'EN'}
+                        </button>
+                        {open === 'lang' && <div className="nav-popover right-0 !w-40">
+                            {['en','hi'].map(lang => <button key={lang} lang={lang} className="nav-item w-full text-left flex items-center justify-between rounded-lg px-3 py-2.5" onClick={() => { i18n.changeLanguage(lang); close(); }}>
+                                {lang === 'hi' ? 'हिन्दी' : 'English'}{lang === (hi ? 'hi' : 'en') && <Check size={16}/>}
+                            </button>)}
+                        </div>}
                     </div>
-
-                    {/* Mobile Menu Toggle Button */}
-                    <button
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                        className="lg:hidden p-2 rounded-xl bg-surface-subtle text-text-primary border border-border hover:bg-surface transition-colors"
-                        aria-label="Toggle Mobile Menu"
-                        aria-expanded={isMobileMenuOpen}
-                    >
-                        {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-                    </button>
+                    <div className="relative hidden lg:flex items-center gap-1" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget) && open === 'account') close(); }}>
+                        {!loading && (user ? <>
+                            <button className="nav-item flex gap-2 items-center p-1.5 pr-3 rounded-full border border-border" aria-expanded={open === 'account'} onClick={() => toggle('account')}>
+                                <span className="rounded-full bg-[#22594f] text-white grid place-items-center size-8 font-bold">{user.name?.[0]}</span>
+                                <span className="max-w-24 truncate text-sm font-semibold">{user.name}</span><ChevronDown size={14}/>
+                            </button>
+                            {open === 'account' && <div className="nav-popover right-0"><Destinations items={[dashboard, report]} close={close}/>{exit}</div>}
+                        </> : authButtons)}
+                    </div>
+                    <button className="lg:hidden p-2.5 rounded-xl border border-border" aria-label={menuLabel} aria-expanded={open === 'mobile'} onClick={() => toggle('mobile')}><Menu size={20}/></button>
                 </div>
             </div>
-
-            {/* Mobile Navigation Drawer */}
-            <AnimatePresence>
-                {isMobileMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'calc(100vh - 5rem)' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.25 }}
-                        className="lg:hidden bg-surface border-b border-border overflow-y-auto"
-                    >
-                        <div className="p-5 space-y-4 max-w-md mx-auto pb-16">
-                            
-                            {/* User status card (Mobile) */}
-                            {user && (
-                                <div className="p-4 rounded-2xl bg-surface-subtle border border-border flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded-full bg-accent text-white flex items-center justify-center font-bold text-lg">
-                                        {user.name ? user.name[0].toUpperCase() : 'U'}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-bold text-text-primary text-sm truncate">{user.name}</p>
-                                        <p className="text-xs text-text-secondary truncate">{user.email}</p>
-                                    </div>
-                                    <button
-                                        onClick={() => {
-                                            logout();
-                                            setIsMobileMenuOpen(false);
-                                        }}
-                                        className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl"
-                                        aria-label="Sign Out"
-                                    >
-                                        <LogOut size={18} />
-                                    </button>
-                                </div>
-                            )}
-
-                            {/* Direct Action Links (Mobile) */}
-                            {user && (
-                                <div className="grid grid-cols-2 gap-2">
-                                    <Link
-                                        to="/dashboard"
-                                        onClick={() => setIsMobileMenuOpen(false)}
-                                        className="p-3 bg-accent/10 text-accent font-bold text-xs rounded-xl text-center flex items-center justify-center gap-1.5"
-                                    >
-                                        <BarChart3 size={15} /> Dashboard
-                                    </Link>
-                                    <Link
-                                        to="/dashboard/analysis"
-                                        onClick={() => setIsMobileMenuOpen(false)}
-                                        className="p-3 bg-surface-subtle text-text-primary font-bold text-xs rounded-xl text-center border border-border flex items-center justify-center gap-1.5"
-                                    >
-                                        <Activity size={15} /> Full Report
-                                    </Link>
-                                </div>
-                            )}
-
-                            {/* Accordion: Explore */}
-                            <div className="rounded-2xl border border-border bg-surface-subtle overflow-hidden">
-                                <button
-                                    onClick={() => toggleMobileSection('explore')}
-                                    className="w-full p-4 flex items-center justify-between font-bold text-sm text-text-primary"
-                                >
-                                    <span>Explore MindPulse</span>
-                                    <ChevronDown size={16} className={`transition-transform ${mobileExpanded.explore ? 'rotate-180' : ''}`} />
-                                </button>
-                                {mobileExpanded.explore && (
-                                    <div className="p-3 pt-0 space-y-1 border-t border-border/50">
-                                        {exploreItems.map(item => (
-                                            <Link
-                                                key={item.title}
-                                                to={item.href}
-                                                onClick={(e) => {
-                                                    if (item.action) {
-                                                        e.preventDefault();
-                                                        item.action();
-                                                    }
-                                                    setIsMobileMenuOpen(false);
-                                                }}
-                                                className="block p-2.5 rounded-xl text-xs font-semibold text-text-primary hover:bg-surface transition-colors"
-                                            >
-                                                <span>{item.title}</span>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Direct: Assessments */}
-                            <Link
-                                to="/assessments"
-                                onClick={() => setIsMobileMenuOpen(false)}
-                                className="w-full p-4 rounded-2xl border border-border bg-surface-subtle flex items-center justify-between font-bold text-sm text-text-primary hover:border-accent transition-colors"
-                            >
-                                <span>{t('navbar.assessments')}</span>
-                                <ArrowRight size={16} className="text-text-secondary" />
-                            </Link>
-
-                            {/* Accordion: Resources */}
-                            <div className="rounded-2xl border border-border bg-surface-subtle overflow-hidden">
-                                <button
-                                    onClick={() => toggleMobileSection('resources')}
-                                    className="w-full p-4 flex items-center justify-between font-bold text-sm text-text-primary"
-                                >
-                                    <span>{t('navbar.resources')}</span>
-                                    <ChevronDown size={16} className={`transition-transform ${mobileExpanded.resources ? 'rotate-180' : ''}`} />
-                                </button>
-                                {mobileExpanded.resources && (
-                                    <div className="p-3 pt-0 space-y-1 border-t border-border/50">
-                                        {resourceItems.map(item => (
-                                            <Link
-                                                key={item.title}
-                                                to={item.href}
-                                                onClick={() => setIsMobileMenuOpen(false)}
-                                                className="block p-2.5 rounded-xl text-xs font-semibold text-text-primary hover:bg-surface transition-colors"
-                                            >
-                                                <span>{item.title}</span>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Accordion: Platform */}
-                            <div className="rounded-2xl border border-border bg-surface-subtle overflow-hidden">
-                                <button
-                                    onClick={() => toggleMobileSection('platform')}
-                                    className="w-full p-4 flex items-center justify-between font-bold text-sm text-text-primary"
-                                >
-                                    <span>Platform & Info</span>
-                                    <ChevronDown size={16} className={`transition-transform ${mobileExpanded.platform ? 'rotate-180' : ''}`} />
-                                </button>
-                                {mobileExpanded.platform && (
-                                    <div className="p-3 pt-0 space-y-1 border-t border-border/50">
-                                        {platformItems.map(item => (
-                                            <Link
-                                                key={item.title}
-                                                to={item.href}
-                                                onClick={() => setIsMobileMenuOpen(false)}
-                                                className="block p-2.5 rounded-xl text-xs font-semibold text-text-primary hover:bg-surface transition-colors"
-                                            >
-                                                <span>{item.title}</span>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Log In / Get Started on Mobile if not logged in */}
-                            {!user && (
-                                <div className="pt-4 space-y-2">
-                                    <button
-                                        onClick={() => {
-                                            setIsMobileMenuOpen(false);
-                                            setIsAuthModalOpen(true);
-                                        }}
-                                        className="w-full py-3.5 bg-accent text-white font-bold text-sm rounded-full shadow-lg shadow-accent/20 flex items-center justify-center gap-2"
-                                    >
-                                        <span>{t('navbar.getStarted')}</span>
-                                        <ArrowRight size={16} />
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            setIsMobileMenuOpen(false);
-                                            setIsAuthModalOpen(true);
-                                        }}
-                                        className="w-full py-3 bg-surface-subtle border border-border text-text-primary font-bold text-sm rounded-full"
-                                    >
-                                        {t('navbar.login')}
-                                    </button>
-                                </div>
-                            )}
-
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+        </div>
+        <nav aria-label={hi ? 'त्वरित लिंक' : 'Quick links'} className="mobile-dock lg:hidden">
+            {primary.map(([path, label, Icon]) => <NavLink className="nav-item" key={path} to={path} onClick={close}><Icon size={21}/>{label}</NavLink>)}
+            <button className="nav-item" aria-expanded={open === 'mobile'} data-active={inExplore || open === 'mobile'} onClick={() => toggle('mobile')}><Menu size={21}/>{moreLabel}</button>
         </nav>
-    );
-};
-
-export default Navbar;
+        {open === 'mobile' && <Modal label={menuLabel} onDismiss={close} className="w-[min(92vw,26rem)] max-h-[90dvh] rounded-3xl overscroll-contain">
+            <div className="bg-surface p-4">
+                <div className="flex items-center justify-between px-2 mb-3">
+                    <strong>{menuLabel}</strong><ThemeToggle compact/>
+                    <button aria-label={t('common.close')} className="p-2" onClick={close}><X size={22}/></button>
+                </div>
+                {!user && !loading && <div className="flex gap-3 justify-center pb-3">{authButtons}</div>}
+                <Destinations items={user ? [home, dashboard, report, ...tools] : primary} close={close}/>
+                <hr className="my-2 border-border"/>
+                <Destinations items={explore} close={close}/>
+                {user && exit}
+            </div>
+        </Modal>}
+    </header>;
+}

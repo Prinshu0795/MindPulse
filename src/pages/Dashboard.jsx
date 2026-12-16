@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
-    BarChart3, History, Activity, Info, CheckCircle2, AlertTriangle, ChevronRight, Moon, Zap, BrainCircuit, ClipboardList
+    X, BarChart3, History, Activity, Info, CheckCircle2, AlertTriangle, ChevronRight, Moon, Zap, BrainCircuit, ClipboardList
 } from 'lucide-react';
 import {
     Legend, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
@@ -12,6 +12,7 @@ import {
 import DASS21 from '../components/assessments/DASS21';
 import PHQ9 from '../components/assessments/PHQ9';
 import WHO5 from '../components/assessments/WHO5';
+import Modal from '../components/Modal';
 import DailyCheckInModal from '../components/DailyCheckInModal';
 import CheckinJournal from '../components/CheckinJournal';
 import SmallSteps from '../components/SmallSteps';
@@ -44,7 +45,8 @@ const gadQuestions = [
 ];
 
 const Dashboard = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const hi = i18n.language.startsWith('hi');
     const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -61,7 +63,9 @@ const Dashboard = () => {
 
     // Modal states
     const [isDailyCheckInOpen, setIsDailyCheckInOpen] = useState(false);
-    const [activeAssessmentModal, setActiveAssessmentModal] = useState(null); // 'PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'
+    const requested = new URLSearchParams(location.search).get('assessment');
+    const types = ['PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'];
+    const [activeAssessmentModal, setActiveAssessmentModal] = useState(types.includes(requested) ? requested : null);
 
     // Legacy Assessment state (for PSS-10 / GAD-7 inline modal)
     const [legacyStep, setLegacyStep] = useState(0);
@@ -90,13 +94,6 @@ const Dashboard = () => {
     useEffect(() => {
         fetchAnalytics();
     }, [fetchAnalytics]);
-
-    useEffect(() => {
-        if (location.state?.openAssessment) {
-            setActiveAssessmentModal(location.state.openAssessment);
-            window.history.replaceState({}, document.title);
-        }
-    }, [location.state]);
 
     const handleLegacyAnswer = (val) => {
         const questions = activeAssessmentModal === 'PSS-10' ? pssQuestions : gadQuestions;
@@ -157,7 +154,8 @@ const Dashboard = () => {
         }
     };
 
-    const closeLegacyModal = () => {
+    const closeAssessment = () => {
+        if (requested) navigate('/dashboard', { replace: true });
         setActiveAssessmentModal(null);
         setLegacyStep(0);
         setCurrentQuestionIdx(0);
@@ -216,45 +214,17 @@ const Dashboard = () => {
             <div className="absolute top-12 left-1/2 -translate-x-1/2 w-full max-w-5xl h-72 bg-accent/10 blur-3xl rounded-full pointer-events-none -z-10" />
 
             <div className="max-w-6xl mx-auto relative z-10">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-5 mb-7">
                     <div>
-                        <h2 className="!text-3xl font-extrabold text-text-primary mb-1.5">{t('dashboard.title')}</h2>
-                        <p className="text-text-secondary text-sm sm:text-base">{t('dashboard.subtitle')}</p>
+                        <h1 className="text-3xl font-extrabold mb-1.5">{t('dashboard.title')}</h1>
+                        <p className="text-text-secondary text-sm">{t('dashboard.subtitle')}</p>
                     </div>
-                    <div className="flex flex-wrap gap-2.5 md:justify-end">
-                        <Link
-                            to="/chat"
-                            className="flex items-center gap-2 bg-surface text-text-primary border border-border px-4 py-2.5 rounded-2xl font-bold hover:border-accent hover:bg-bg transition-all shadow-sm text-xs sm:text-sm"
-                        >
-                            <BrainCircuit size={16} className="text-accent" />
-                            AI Chat
+                    <div className="flex flex-wrap gap-2">
+                        <Link to="/dashboard/analysis" className="nav-item flex items-center gap-2 bg-surface border border-border px-4 py-3 rounded-xl font-semibold text-sm">
+                            <BarChart3 size={17} />{hi ? 'पूरी रिपोर्ट' : 'Full report'}
                         </Link>
-                        <Link
-                            to="/zenquest"
-                            className="flex items-center gap-2 bg-surface text-text-primary border border-border px-4 py-2.5 rounded-2xl font-bold hover:border-accent hover:bg-bg transition-all shadow-sm text-xs sm:text-sm"
-                        >
-                            <Zap size={16} className="text-amber-500" />
-                            ZenQuest
-                        </Link>
-                        <button
-                            onClick={() => {
-                                if (!user) { alert('Please login first.'); return; }
-                                navigate('/dashboard/analysis');
-                            }}
-                            className="flex items-center gap-2 bg-surface text-accent border border-border px-4 py-2.5 rounded-2xl font-bold hover:bg-bg transition-all shadow-sm text-xs sm:text-sm"
-                        >
-                            <BarChart3 size={16} />
-                            Full Analysis
-                        </button>
-                        <button
-                            onClick={() => {
-                                if (!user) { alert('Please login first.'); return; }
-                                setIsDailyCheckInOpen(true);
-                            }}
-                            className="flex items-center gap-2 bg-accent text-white px-5 py-2.5 rounded-2xl font-bold hover:bg-accent/90 transition-all shadow-md shadow-accent/20 text-xs sm:text-sm active:scale-[0.98]"
-                        >
-                            <Activity size={16} />
-                            {t('dashboard.dailyCheckin')}
+                        <button onClick={() => setIsDailyCheckInOpen(true)} className="nav-cta">
+                            <Activity size={17} />{t('dashboard.dailyCheckin')}
                         </button>
                     </div>
                 </div>
@@ -266,7 +236,7 @@ const Dashboard = () => {
                 <CheckinComparison comparison={analytics.pythonData?.comparison} />
                 {analytics.pythonError && <p role="status" className="mb-5 text-sm">Detailed analytics are unavailable. Your activities and check-ins still work. <button className="underline" onClick={fetchAnalytics}>Retry</button></p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-6">
-                    {['PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'].map(test => (
+                    {types.map(test => (
                         <button
                             key={test}
                             onClick={() => setActiveAssessmentModal(test)}
@@ -348,7 +318,7 @@ const Dashboard = () => {
                                 {t('dashboard.latestScoresTitle')}
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                {['PSS-10', 'GAD-7', 'DASS-21', 'PHQ-9', 'WHO-5'].map(type => {
+                                {types.map(type => {
                                     const latest = analytics.mentalAssessments?.findLast(a => a.type === type)
                                         || (['PSS-10', 'GAD-7'].includes(type) ? [...(analytics.legacyAssessments || [])].reverse().map(l => ({
                                             type: type,
@@ -525,7 +495,8 @@ const Dashboard = () => {
             <AnimatePresence>
 
                 {isDailyCheckInOpen && (
-                    <DailyCheckInModal 
+                    <Modal label={t('dashboard.dailyCheckin')} onDismiss={() => setIsDailyCheckInOpen(false)} className="overlay-screen">
+                    <DailyCheckInModal
                         onPractice={() => {
                             setIsDailyCheckInOpen(false);
                             document.getElementById('small-steps')?.scrollIntoView();
@@ -535,22 +506,25 @@ const Dashboard = () => {
                             fetchAnalytics();
                         }} 
                     />
+                    </Modal>
                 )}
 
-                {activeAssessmentModal === 'DASS-21' && <DASS21 onClose={() => setActiveAssessmentModal(null)} onComplete={saveMentalAssessment} />}
-                {activeAssessmentModal === 'PHQ-9' && <PHQ9 onClose={() => setActiveAssessmentModal(null)} onComplete={saveMentalAssessment} />}
-                {activeAssessmentModal === 'WHO-5' && <WHO5 onClose={() => setActiveAssessmentModal(null)} onComplete={saveMentalAssessment} />}
+                {activeAssessmentModal && <Modal label={activeAssessmentModal} onDismiss={closeAssessment} className="overlay-screen">
+                {activeAssessmentModal === 'DASS-21' && <DASS21 onClose={closeAssessment} onComplete={saveMentalAssessment} />}
+                {activeAssessmentModal === 'PHQ-9' && <PHQ9 onClose={closeAssessment} onComplete={saveMentalAssessment} />}
+                {activeAssessmentModal === 'WHO-5' && <WHO5 onClose={closeAssessment} onComplete={saveMentalAssessment} />}
                 
                 {/* Legacy Inline Modal for PSS-10 and GAD-7 */}
                 {(activeAssessmentModal === 'PSS-10' || activeAssessmentModal === 'GAD-7') && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeLegacyModal} className="absolute inset-0 bg-black/45 backdrop-blur-sm" />
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeAssessment} className="absolute inset-0 bg-black/45 backdrop-blur-sm" />
                         <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative w-full max-w-lg bg-surface rounded-3xl shadow-2xl overflow-hidden overflow-y-auto max-h-[90vh] border border-border">
                             {legacyStep === 0 && (
                                 <div className="p-6 md:p-8">
                                     <div className="flex justify-between items-center mb-6">
                                         <span className="px-3.5 py-1 bg-accent/10 text-accent border border-accent/20 rounded-full text-xs font-bold uppercase tracking-wider">{activeAssessmentModal}</span>
                                         <span className="text-xs font-bold text-text-secondary">{currentQuestionIdx + 1} {t('assessments.of')} {activeAssessmentModal === 'PSS-10' ? pssQuestions.length : gadQuestions.length}</span>
+                                        <button aria-label={t('common.close')} onClick={closeAssessment} className="p-2 rounded-xl hover:bg-bg"><X size={20}/></button>
                                     </div>
                                     <h3 className="text-lg sm:text-xl font-bold text-text-primary mb-6 leading-snug">
                                         {activeAssessmentModal === 'PSS-10' ? pssQuestions[currentQuestionIdx] : gadQuestions[currentQuestionIdx]}
@@ -583,12 +557,13 @@ const Dashboard = () => {
                                     )}
 
                                     <p className="text-xs text-text-secondary mb-6 max-w-xs mx-auto leading-relaxed">{t('dashboard.legacyDisclaimer')}</p>
-                                    <button onClick={closeLegacyModal} className="w-full py-4 bg-accent text-white rounded-2xl font-bold transition-all hover:bg-accent/90 shadow-md shadow-accent/20 active:scale-[0.98]">{t('dashboard.viewResults')}</button>
+                                    <button onClick={closeAssessment} className="w-full py-4 bg-accent text-white rounded-2xl font-bold transition-all hover:bg-accent/90 shadow-md shadow-accent/20 active:scale-[0.98]">{t('dashboard.viewResults')}</button>
                                 </div>
                             )}
                         </motion.div>
                     </div>
                 )}
+                </Modal>}
             </AnimatePresence>
         </div>
     );

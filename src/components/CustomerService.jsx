@@ -14,14 +14,14 @@ const CustomerService = () => {
     };
 
     return (
-        <div className="fixed bottom-6 left-6 z-50">
+        <div className="fixed bottom-6 right-6 z-40 hidden lg:block">
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95, x: -10, y: 10 }}
                         animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, x: -10, y: 10 }}
-                        className="absolute bottom-20 left-0 w-80 bg-surface shadow-xl rounded-xl border border-border overflow-hidden"
+                        className="absolute bottom-20 right-0 max-h-[calc(100dvh-8rem)] overflow-y-auto w-80 bg-surface shadow-xl rounded-xl border border-border overflow-x-hidden"
                     >
                         <div className="bg-accent p-6 text-white">
                             <div className="flex justify-between items-start mb-4">
@@ -29,7 +29,7 @@ const CustomerService = () => {
                                     <Headset size={24} />
                                 </div>
                                 <button
-                                    onClick={() => setIsOpen(false)}
+                                    aria-label={t('common.close')} onClick={() => setIsOpen(false)}
                                     className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
                                 >
                                     <X size={18} />
@@ -84,16 +84,11 @@ const CustomerService = () => {
             </AnimatePresence>
 
             <button
+                aria-label={t('customerService.title')} aria-expanded={isOpen}
                 onClick={() => setIsOpen(!isOpen)}
                 className="w-14 h-14 bg-accent text-white rounded-full flex items-center justify-center shadow-lg hover:bg-accent/90 transition-colors relative"
             >
                 {isOpen ? <X size={24} /> : <Headset size={24} />}
-                {!isOpen && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border-2 border-white dark:border-slate-900"></span>
-                    </span>
-                )}
             </button>
         </div>
     );
